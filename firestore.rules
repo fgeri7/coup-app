@@ -25,6 +25,7 @@ service cloud.firestore {
           (
             request.resource.data.playerCount == resource.data.playerCount + 1
             && request.resource.data.playerCount <= resource.data.maxPlayers
+            && !exists(/databases/$(database)/documents/coupRooms/$(roomId)/players/$(request.auth.uid))
             && existsAfter(/databases/$(database)/documents/coupRooms/$(roomId)/players/$(request.auth.uid))
           )
           ||
