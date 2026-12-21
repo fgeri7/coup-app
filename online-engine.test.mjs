@@ -620,3 +620,29 @@ test("online block response order restricts theft and assassination to the targe
   assert.deepEqual(onlineResponseOrder(blockWindow), [roster[1].uid]);
   assert.deepEqual(onlineResponseOrder(blockWindow, [roster[1].uid]), []);
 });
+test("reaction intents enforce phase, actor eligibility and narrow payloads", async () => {
+  const { validateOnlineReactionIntent, beginOnlineAction, beginOnlineBlock } = await import("./online-engine.mjs");
+  const initial = state();
+  const action = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "aid", targetUid: null, payload: null
+  }, players[0].uid);
+  const base = { protocol: 1, gameId: action.gameId, actorUid: players[1].uid, baseRevision: action.revision };
+  assert.equal(validateOnlineReactionIntent({ ...base, kind: "block", role: "duke" }, action, players[1].uid), true);
+  assert.equal(validateOnlineReactionIntent({ ...base, kind: "pass" }, action, players[1].uid), true);
+  assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "block", role: "contessa" }, action, players[1].uid));
+  assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "pass", coins: 999 }, action, players[1].uid));
+  assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "pass", baseRevision: action.revision - 1 }, action, players[1].uid));
+});
+
+test("targeted block response is restricted to the target player", async () => {
+  const { validateOnlineReactionIntent, beginOnlineAction } = await import("./online-engine.mjs");
+  const initial = state();
+  const action = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "steal", targetUid: players[1].uid, payload: null
+  }, players[0].uid);
+  const base = { protocol: 1, gameId: action.gameId, actorUid: players[1].uid, baseRevision: action.revision };
+  assert.equal(validateOnlineReactionIntent({ ...base, kind: "block", role: "captain" }, action, players[1].uid), true);
+  assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "block", role: "duke" }, action, players[1].uid));
+});
