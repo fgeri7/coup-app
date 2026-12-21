@@ -1,7 +1,7 @@
 name: Deploy Coup to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, secure-online-backend]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,12 +26,14 @@ jobs:
           node --check game-core.mjs
           node --check game-core.test.mjs
           node --check online-engine.mjs
+          node --check worker/index.js
           node --check online-engine.test.mjs
       - name: Run Coup core tests
         run: node --test game-core.test.mjs online-engine.test.mjs
       - name: Validate manifest
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
   deploy:
+    if: github.ref == 'refs/heads/main'
     name: Publish to GitHub Pages
     needs: test
     runs-on: ubuntu-latest
