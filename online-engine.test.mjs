@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   beginOnlineAction,
   loseOnlineInfluence,
+  resolveOnlineClaimChallenge,
   createOnlineState,
   resolveUncontestedOnlineAction,
   privateOnlineHand,
@@ -220,4 +221,45 @@ test("last online influence loss ends the game and clears pending actions", () =
   assert.equal(final.state.pending, null);
   assert.equal(final.state.players[1].eliminated, true);
   assert.equal(validateOnlineState(final.state), true);
+});
+
+
+test("online claim challenge validates real private cards and replaces a truthful claimant card", () => {
+  const initial = state();
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "tax", targetUid: null, payload: null
+  }, players[0].uid);
+  const privateHands = {
+    [players[0].uid]: ["duke", "captain"],
+    [players[1].uid]: ["assassin", "ambassador"]
+  };
+  const result = resolveOnlineClaimChallenge(pending, privateHands, deck, players[1].uid, 0, () => 0.4);
+  assert.equal(result.outcome, "claim-upheld");
+  assert.notEqual(result.handsByUid[players[0].uid][0], "duke");
+  assert.equal(result.handsByUid[players[1].uid][0], null);
+  assert.equal(result.state.players[0].coins, 5);
+  assert.equal(result.state.players[1].influenceCount, 1);
+  assert.equal(result.state.turnUid, players[1].uid);
+  assert.equal(result.state.pending, null);
+  assert.equal(result.deck.length, deck.length);
+});
+
+test("online false claim challenge makes claimant lose influence and cancels the action", () => {
+  const initial = state();
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "tax", targetUid: null, payload: null
+  }, players[0].uid);
+  const privateHands = {
+    [players[0].uid]: ["captain", "ambassador"],
+    [players[1].uid]: ["assassin", "contessa"]
+  };
+  const result = resolveOnlineClaimChallenge(pending, privateHands, deck, players[1].uid, 1, () => 0.4);
+  assert.equal(result.outcome, "claim-failed");
+  assert.equal(result.handsByUid[players[0].uid].filter(Boolean).length, 1);
+  assert.equal(result.state.players[0].influenceCount, 1);
+  assert.equal(result.state.players[0].coins, 2);
+  assert.equal(result.state.turnUid, players[1].uid);
+  assert.equal(result.state.pending, null);
 });
