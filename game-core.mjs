@@ -147,7 +147,8 @@ export function chooseInfluenceToLose(influence, coins = 2) {
 }
 
 export function validPlayerNames(names, maxLength = 20) {
-  if (!Array.isArray(names) || names.length < 2 || names.length > 6) return false;
+  if (!Array.isArray(names) || names.length < 2 || names.length > 6 ||
+      !Number.isInteger(maxLength) || maxLength < 1) return false;
   const normalized = names.map(name => typeof name === "string" ? name.trim().toLocaleLowerCase("hu") : "");
   return normalized.every(name => name.length > 0 && name.length <= maxLength)
     && new Set(normalized).size === normalized.length;
