@@ -44,7 +44,39 @@ async function resolveAction(){const {action,p,target,gain}=pending;if(action===
 async function resolveLoss(target,reason){if(!target)return;const blockable=pending?.action==="assassinate";if(blockable&&target.ai&&target.influence.includes("contessa")&&Math.random()<.35){blockPrompt(target,"contessa",async()=>{await lose(target,reason);finishTurn()});return}if(blockable&&!target.ai){modal('<h2>Merénylet!</h2><p>'+escapeHtml(reason)+'</p><p>Grófnővel blokkolhatod, ha van ilyen lapod — vagy blöffölhetsz.</p><div class="row"><button class="primary" id="take">Elfogadom</button><button class="danger" id="counter">Blokkolom</button></div>');$("#take").onclick=async()=>{close();await lose(target,reason);finishTurn()};$("#counter").onclick=()=>{close();blockPrompt(target,"contessa",async()=>{await lose(target,reason);finishTurn()})};return}await lose(target,reason);finishTurn()}
 function stealBlockPrompt(attacker,target){if(target.ai&&(target.influence.includes("captain")||target.influence.includes("ambassador"))&&Math.random()<.35){blockPrompt(target,["captain","ambassador"],()=>completeSteal(attacker,target));return}if(target.ai){completeSteal(attacker,target);return}modal('<h2>Lopás</h2><p>'+escapeHtml(target.name)+', Kapitányként vagy Követként blokkolhatod a lopást.</p><div class="row"><button class="primary" id="allowSteal">Elfogadom a lopást</button><button class="danger" id="blockSteal">Blokkolom</button></div>');$("#allowSteal").onclick=()=>{close();completeSteal(attacker,target)};$("#blockSteal").onclick=()=>{close();blockPrompt(target,["captain","ambassador"],()=>completeSteal(attacker,target))}}
 function completeSteal(attacker,target){const amount=stolenCoins(target.coins);target.coins-=amount;attacker.coins+=amount;say(attacker.name+" "+amount+" érmét lopott "+target.name+" játékostól.");finishTurn()}
-async function blockPrompt(blocker,rolesClaim,after){const claims=(Array.isArray(rolesClaim)?rolesClaim:[rolesClaim]).filter(role=>canBlock(pending?.action,role,blocker===pending?.target));const humans=G.players.filter(x=>!x.ai&&alive(x));if(blocker.ai&&humans.length===0){if(Math.random()<.18){const actual=claims.find(role=>blocker.influence.includes(role));if(actual){const claimant=current();if(claimant&&alive(claimant))await lose(claimant,"Az AI sikeresen megkérdőjelezte a blokkolást.");if(!G.over){const i=blocker.influence.indexOf(actual);G.deck.push(blocker.influence[i]);G.deck=shuffle(G.deck);blocker.influence[i]=drawCard();say(blocker.name+" igaz blokkolását az AI megkérdőjelezte.");finishTurn()}}else{await lose(blocker,"Az AI blokkolása blöff volt.");if(!G.over)await after()}}else{say(blocker.name+" sikeresen blokkolt.");finishTurn()}return}modal('<h2>Blokkolás</h2><p>'+escapeHtml(blocker.name)+' azt állítja, hogy '+claims.map(r=>roles[r]).join(" vagy ")+'.</p><div class="row"><button class="primary" id="accept">Elfogadom</button><button class="danger" id="challenge">Kihívom</button></div>');$("#accept").onclick=()=>{close();say(blocker.name+" sikeresen blokkolt.");finishTurn()};$("#challenge").onclick=async()=>{close();const actual=claims.find(role=>blocker.influence.includes(role));if(actual){await lose(current(),"A blokkolásod igaz volt.");const i=blocker.influence.indexOf(actual);G.deck.push(blocker.influence[i]);G.deck=shuffle(G.deck);blocker.influence[i]=drawCard();say(blocker.name+" blokkolása igaznak bizonyult.");finishTurn()}else{await lose(blocker,"A blokkolás blöff volt.");if(!G.over)await after()}}}
+async function resolveBlockChallenge(challenger,blocker,claims,after){
+  if(!pending||G.over||!alive(challenger)||!alive(blocker))return;
+  const actual=claims.find(role=>blocker.influence.includes(role));
+  if(actual){
+    say(challenger.name+" megkérdőjelezte "+blocker.name+" blokkolását, de az igaz volt.");
+    await lose(challenger,"A blokkolás megkérdőjelezése sikertelen volt.");
+    if(G.over)return;
+    const i=blocker.influence.indexOf(actual);
+    if(i>=0){G.deck.push(blocker.influence[i]);G.deck=shuffle(G.deck);blocker.influence[i]=drawCard();say(blocker.name+" új lapot húzott a pakliból.");}
+    finishTurn();
+    return;
+  }
+  say(challenger.name+" leleplezte "+blocker.name+" hamis blokkolását.");
+  await lose(blocker,"A blokkolás blöff volt.");
+  if(!G.over)await after();
+}
+async function blockPrompt(blocker,rolesClaim,after){
+  if(!pending||G.over)return;
+  const claims=(Array.isArray(rolesClaim)?rolesClaim:[rolesClaim]).filter(role=>canBlock(pending.action,role,blocker===pending.target));
+  if(!claims.length){await after();return;}
+  const challengers=G.players.filter(x=>x!==blocker&&alive(x));
+  const humans=challengers.filter(x=>!x.ai);
+  if(!humans.length){
+    const challenger=challengers.find(x=>x.ai&&Math.random()<.18);
+    if(challenger){await resolveBlockChallenge(challenger,blocker,claims,after);return;}
+    say(blocker.name+" sikeresen blokkolt.");
+    finishTurn();
+    return;
+  }
+  modal('<h2>Blokkolás</h2><p>'+escapeHtml(blocker.name)+' azt állítja, hogy '+claims.map(r=>roles[r]).join(" vagy ")+'.</p><p class="muted">Bármelyik másik, még játékban lévő játékos megkérdőjelezheti a blokkolást.</p><div class="hand">'+humans.map(x=>'<button class="choice" data-challenger="'+x.id+'">'+escapeHtml(x.name)+' · kihívás</button>').join('')+'</div><button class="secondary" id="accept">Elfogadom a blokkolást</button>');
+  $body.querySelectorAll("[data-challenger]").forEach(b=>b.onclick=async()=>{const challenger=G.players[+b.dataset.challenger];close();await resolveBlockChallenge(challenger,blocker,claims,after)});
+  $("#accept").onclick=()=>{close();say(blocker.name+" sikeresen blokkolt.");finishTurn()};
+}
 function finishTurn(){pending=null;next()}
 function aiTurn(){if(!G||G.over||!current().ai)return;const p=current(),others=G.players.filter(x=>x!==p&&alive(x));if(!others.length)return;let action;if(mustCoup(p.coins))action="coup";else if(canCoup(p.coins)&&Math.random()<.65)action="coup";else if(canAssassinate(p.coins)&&Math.random()<.3)action="assassinate";else if(p.influence.includes("duke")||Math.random()<.55)action="tax";else if(p.influence.includes("captain")&&Math.random()<.5)action="steal";else if(p.influence.includes("ambassador")&&Math.random()<.28)action="exchange";else if(Math.random()<.28)action="aid";else action="income";const target=rnd(others);if(action==="coup"){p.coins-=actionCost(action);pending={action,p,target,claim:null,gain:0};resolveLoss(target,p.name+" puccsot indított ellened.");return}if(action==="assassinate"){p.coins-=actionCost(action);pending={action,p,target,claim:"assassin",gain:0};challengePrompt();return}const claim={tax:"duke",steal:"captain",exchange:"ambassador"}[action]||null;pending={action,p,target,claim,gain:0};if(claim)challengePrompt();else resolveAction()}
 $("#localBtn").onclick=setup;$("#onlineBtn").onclick=onlineSetup;
