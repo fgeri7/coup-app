@@ -149,3 +149,31 @@ test("exchange preserves the number of influence cards even with a nearly empty 
   assert.equal(deck.length, 0);
   assert.deepEqual(result.options.slice(0, 2), hand);
 });
+
+
+test("deal validates the deck before mutating it", () => {
+  assert.throws(() => deal(null, 2), TypeError);
+  const invalid = ["duke", "captain", "not-a-role", "duke"];
+  assert.throws(() => deal(invalid, 2), TypeError);
+  assert.deepEqual(invalid, ["duke", "captain", "not-a-role", "duke"]);
+});
+
+test("exchange rejects invalid hands and decks without consuming cards", () => {
+  const deck = ["duke", "unknown"];
+  assert.throws(() => exchangeCards(deck, ["captain"]), TypeError);
+  assert.deepEqual(deck, ["duke", "unknown"]);
+  assert.throws(() => exchangeCards(["duke"], [null, null]), RangeError);
+  assert.throws(() => exchangeCards(["duke"], ["unknown"]), TypeError);
+});
+
+test("AI exchange validates role, coin and random inputs", () => {
+  assert.throws(() => chooseExchange(["unknown"], 1), RangeError);
+  assert.throws(() => chooseExchange(["duke"], 1, -1), TypeError);
+  assert.throws(() => chooseExchange(["duke"], 1, 2, () => 1), RangeError);
+  assert.throws(() => chooseExchange(["duke"], 1, 2, null), TypeError);
+});
+
+test("AI influence loss rejects invalid role and coin values", () => {
+  assert.throws(() => chooseInfluenceToLose(["unknown"]), RangeError);
+  assert.throws(() => chooseInfluenceToLose(["duke"], -1), RangeError);
+});
