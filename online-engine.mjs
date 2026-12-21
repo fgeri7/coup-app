@@ -4,7 +4,65 @@ export const ONLINE_PROTOCOL_VERSION = 1;
 export const ONLINE_MAX_PLAYERS = 6;
 export const ONLINE_MIN_PLAYERS = 2;
 
-const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+
+const ACTION_CLAIMS = Object.freeze({
+  tax: "duke",
+  steal: "captain",
+  exchange: "ambassador",
+  assassinate: "assassin"
+});
+const ACTION_COSTS = Object.freeze({ assassinate: 3, coup: 7 });
+
+/**
+ * Start one online action as a public, revisioned response window.
+ * This deliberately does not resolve claims, blocks or influence loss yet;
+ * those require a subsequent reaction protocol and private-hand verification.
+ */
+export function beginOnlineAction(state, intent, actorUid) {
+  validateOnlineIntent(intent, state, actorUid);
+  const next = structuredClone(state);
+  const actor = next.players.find(player => player.uid === actorUid);
+  const cost = ACTION_COSTS[intent.action] || 0;
+  assert(actor.coins >= cost, "Nincs elég érme ehhez az akcióhoz.");
+  if (cost) actor.coins -= cost;
+  next.pending = {
+    actionId: `${state.gameId}:${state.revision + 1}:${actorUid}`,
+    action: intent.action,
+    actorUid,
+    targetUid: intent.targetUid,
+    claim: ACTION_CLAIMS[intent.action] || null,
+    phase: intent.action === "income" ? "resolve" : "responses",
+    revision: state.revision + 1
+  };
+  next.revision += 1;
+  validateOnlineState(next);
+  return next;
+}
+
+/** Complete only actions that have no claim, block or target-loss response. */
+export function resolveUncontestedOnlineAction(state) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.phase === "resolve" && state.pending.action === "income",
+  "A függőben lévő akció nem oldható fel automatikusan.");
+  const next = structuredClone(state);
+  const actor = next.players.find(player => player.uid === next.pending.actorUid);
+  actor.coins += 1;
+  next.pending = null;
+  next.turnNumber += 1;
+  next.revision += 1;
+  const index = actor.seat;
+  let nextPlayer = null;
+  for (let offset = 1; offset <= next.players.length; offset++) {
+    const candidate = next.players[(index + offset) % next.players.length];
+    if (!candidate.eliminated) { nextPlayer = candidate; break; }
+  }
+  assert(nextPlayer, "Nincs következő aktív játékos.");
+  next.turnUid = nextPlayer.uid;
+  validateOnlineState(next);
+  return next;
+}
+\nconst isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const isUid = value => typeof value === "string" && value.length >= 1 && value.length <= 128;
 const isName = value => typeof value === "string" && value.trim() === value && value.length >= 1 && value.length <= 20;
 
@@ -109,7 +167,17 @@ export function validateOnlineState(state) {
     ? state.winnerUid !== null && state.players.filter(player => !player.eliminated).length === 1 && state.players.some(player => player.uid === state.winnerUid && !player.eliminated)
     : state.winnerUid === null && state.players.filter(player => !player.eliminated).length >= 2 && state.players.some(player => player.uid === state.turnUid && !player.eliminated),
   "Ellentmondásos online játéklezárás vagy körjelölés.");
-  assert(state.pending === null || isRecord(state.pending), "Érvénytelen függőben lévő online akció.");
+  assert(state.pending === null || (isRecord(state.pending) &&
+    Object.keys(state.pending).every(key => ["actionId", "action", "actorUid", "targetUid", "claim", "phase", "revision"].includes(key)) &&
+    typeof state.pending.actionId === "string" &&
+    ["income", "aid", "tax", "steal", "exchange", "assassinate", "coup"].includes(state.pending.action) &&
+    isUid(state.pending.actorUid) &&
+    (state.pending.targetUid === null || isUid(state.pending.targetUid)) &&
+    (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&
+    ["resolve", "responses"].includes(state.pending.phase) &&
+    Number.isSafeInteger(state.pending.revision) && state.pending.revision === state.revision &&
+    state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
+    "Érvénytelen függőben lévő online akció.");
   return true;
 }
 
