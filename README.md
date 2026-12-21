@@ -38,4 +38,5 @@ Ez egy első játszható prototípus, nem hivatalos Coup-termék. Az akciók és
 - JavaScript szintaxis: `node --check --input-type=module < app.js`
 - Automatizált szabálytesztek: `node --test game-core.test.mjs`
 - A GitHub Actions build a szintaxisellenőrzést és a szabályteszteket is futtatja.
+- A helyi játék körszámlálója csak a játékosok teljes sorrendjének körbejárásakor lép a következő körre; az AI-only blokkolási helyzetek automatikusan rendeződnek.
 - A böngészős játékmenet és a többeszközös online mód valós készülékes tesztelése még szükséges.
