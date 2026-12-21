@@ -12,6 +12,7 @@ import {
   finalizeOnlineExchange,
   beginOnlineBlock,
   resolveOnlineBlockChallenge,
+  resolveOnlineUnblockedAction,
   privateOnlineHand,
   publicOnlineState,
   validateOnlineIntent,
@@ -401,4 +402,59 @@ test("online foreign-aid block stands when the blocker proves the Duke claim", (
   assert.equal(result.state.players[0].influenceCount, 1);
   assert.equal(result.state.players[0].coins, 2);
   assert.equal(result.state.pending, null);
+});
+
+
+test("truthful online steal claim opens a target-only block window; a false block lets theft resolve", () => {
+  const roster = [
+    { uid: "host-steal-0001", name: "Anna" },
+    { uid: "guest-steal-002", name: "Bence" },
+    { uid: "guest-steal-003", name: "Cecil" }
+  ];
+  const allCards = ["duke", "duke", "duke", "assassin", "assassin", "assassin", "captain", "captain", "captain", "ambassador", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
+  const initial = createOnlineState(roster, allCards.slice(6), [allCards.slice(0, 2), allCards.slice(2, 4), allCards.slice(4, 6)], roster[0].uid, "steal-game-123");
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: roster[0].uid,
+    baseRevision: initial.revision, action: "steal", targetUid: roster[1].uid, payload: null
+  }, roster[0].uid);
+  const handsByUid = {
+    [roster[0].uid]: ["captain", "duke"],
+    [roster[1].uid]: ["assassin", "ambassador"],
+    [roster[2].uid]: ["contessa", "duke"]
+  };
+  const claimed = resolveOnlineClaimChallenge(pending, handsByUid, allCards.slice(6), roster[2].uid, 0, () => 0.3);
+  assert.equal(claimed.state.pending.phase, "block-response");
+  assert.equal(claimed.state.players[0].coins, 2);
+  assert.equal(claimed.state.players[2].influenceCount, 1);
+  assert.throws(() => beginOnlineBlock(claimed.state, roster[2].uid, "ambassador"));
+  const blocked = beginOnlineBlock(claimed.state, roster[1].uid, "ambassador");
+  const result = resolveOnlineBlockChallenge(blocked, claimed.handsByUid, claimed.deck, roster[0].uid, 0, () => 0.2);
+  assert.equal(result.outcome, "block-failed");
+  assert.equal(result.state.players[0].coins, 4);
+  assert.equal(result.state.players[1].coins, 0);
+  assert.equal(result.state.pending, null);
+  assert.equal(result.state.turnUid, roster[1].uid);
+});
+
+test("unblocked online theft resolves after the block window; assassination advances to target loss", () => {
+  const roster = [
+    { uid: "host-action-0001", name: "Anna" },
+    { uid: "guest-action-002", name: "Bence" },
+    { uid: "guest-action-003", name: "Cecil" }
+  ];
+  const allCards = ["duke", "duke", "duke", "assassin", "assassin", "assassin", "captain", "captain", "captain", "ambassador", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
+  const initial = createOnlineState(roster, allCards.slice(6), [allCards.slice(0, 2), allCards.slice(2, 4), allCards.slice(4, 6)], roster[0].uid, "action-game-123");
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: roster[0].uid,
+    baseRevision: initial.revision, action: "steal", targetUid: roster[1].uid, payload: null
+  }, roster[0].uid);
+  const challenged = resolveOnlineClaimChallenge(pending, {
+    [roster[0].uid]: ["captain", "duke"],
+    [roster[1].uid]: ["assassin", "ambassador"],
+    [roster[2].uid]: ["contessa", "duke"]
+  }, allCards.slice(6), roster[2].uid, 0, () => 0.3);
+  const resolved = resolveOnlineUnblockedAction(challenged.state);
+  assert.equal(resolved.players[0].coins, 4);
+  assert.equal(resolved.players[1].coins, 0);
+  assert.equal(resolved.pending, null);
 });
