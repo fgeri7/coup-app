@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CoupRoom } from "./worker/index.js";
+import { CoupRoom } from "./index.js";
 
 function fixture() {
   const values = new Map();
