@@ -228,12 +228,17 @@ export function resolveOnlineUnchallengedAction(state) {
   assert(state.status === "playing" && isRecord(state.pending) &&
     state.pending.phase === "responses", "Nincs lezárható online válaszablak.");
   const pending = state.pending;
-  assert(pending.claim === null || pending.action === "aid" || pending.action === "exchange",
-    "Az állított szerepet előbb ellenőrizni kell.");
   const next = structuredClone(state);
   const actor = next.players.find(player => player.uid === pending.actorUid);
   if (pending.action === "aid") actor.coins += 2;
-  else if (pending.action === "exchange") {
+  else if (pending.action === "tax") actor.coins += 3;
+  else if (pending.action === "steal" || pending.action === "assassinate") {
+    next.pending = { ...pending, phase: "block-response" };
+    next.revision += 1;
+    next.pending.revision = next.revision;
+    validateOnlineState(next);
+    return next;
+  } else if (pending.action === "exchange") {
     next.pending = { ...pending, phase: "exchange" };
     next.revision += 1;
     next.pending.revision = next.revision;
