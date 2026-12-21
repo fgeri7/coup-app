@@ -76,9 +76,9 @@ export function finalizeExchange(deck, options, selectedIndexes, keepCount, rand
   return { deck: shuffle([...deck, ...returned], random), influence: kept };
 }
 
-export function mustCoup(coins) { return coins >= 10; }
-export function canAssassinate(coins) { return coins >= 3; }
-export function canCoup(coins) { return coins >= 7; }
+export function mustCoup(coins) { return Number.isSafeInteger(coins) && coins >= 10; }
+export function canAssassinate(coins) { return Number.isSafeInteger(coins) && coins >= 3; }
+export function canCoup(coins) { return Number.isSafeInteger(coins) && coins >= 7; }
 
 
 export function nextAliveIndex(players, currentIndex) {
@@ -133,7 +133,7 @@ export function stolenCoins(targetCoins, limit = 2) {
 }
 
 export function legalAction(action, coins) {
-  if (!Number.isFinite(coins) || coins < 0) return false;
+  if (!Number.isSafeInteger(coins) || coins < 0) return false;
   if (mustCoup(coins)) return action === "coup";
   if (action === "coup") return canCoup(coins);
   if (action === "assassinate") return canAssassinate(coins);
