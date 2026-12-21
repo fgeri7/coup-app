@@ -71,7 +71,8 @@ function advanceOnlineTurn(next, actorUid) {
 export function beginOnlineBlock(state, blockerUid, role) {
   validateOnlineState(state);
   assert(state.status === "playing" && isRecord(state.pending) &&
-    state.pending.phase === "responses" && state.pending.action === "aid" && state.pending.claim === null &&
+    ((state.pending.phase === "responses" && state.pending.action === "aid" && state.pending.claim === null) ||
+      (state.pending.phase === "block-response" && ["steal", "assassinate"].includes(state.pending.action) && state.pending.claim === ACTION_CLAIMS[state.pending.action] && blockerUid === state.pending.targetUid)) &&
     isUid(blockerUid) && blockerUid !== state.pending.actorUid &&
     state.players.some(player => player.uid === blockerUid && !player.eliminated),
   "Most nem indítható blokkolás.");
@@ -79,7 +80,7 @@ export function beginOnlineBlock(state, blockerUid, role) {
   assert(canBlock(pending.action, role, blockerUid === pending.targetUid),
     "Ez a játékos ezzel a szereppel nem blokkolhatja az akciót.");
   const next = structuredClone(state);
-  next.pending = { ...pending, blockerUid, claim: role, phase: "block-challenge" };
+  next.pending = { ...pending, blockerUid, blockClaim: role, phase: "block-challenge" };
   next.revision += 1;
   next.pending.revision = next.revision;
   validateOnlineState(next);
@@ -109,7 +110,7 @@ export function resolveOnlineBlockChallenge(state, handsByUid, deck, challengerU
   "A blokkoló privát keze érvénytelen.");
   let nextHands = structuredClone(handsByUid);
   let nextDeck = [...deck];
-  const blockerIndex = blockerHand.findIndex(role => role === pending.claim);
+  const blockerIndex = blockerHand.findIndex(role => role === pending.blockClaim);
   if (blockerIndex >= 0) {
     const replaced = replaceInfluence(nextDeck, blockerHand, blockerIndex, random);
     nextDeck = replaced.deck;
@@ -481,14 +482,14 @@ export function validateOnlineState(state) {
     : state.winnerUid === null && state.players.filter(player => !player.eliminated).length >= 2 && state.players.some(player => player.uid === state.turnUid && !player.eliminated),
   "Ellentmondásos online játéklezárás vagy körjelölés.");
   assert(state.pending === null || (isRecord(state.pending) &&
-    Object.keys(state.pending).every(key => ["actionId", "action", "actorUid", "targetUid", "claim", "blockerUid", "phase", "revision"].includes(key)) &&
+    Object.keys(state.pending).every(key => ["actionId", "action", "actorUid", "targetUid", "claim", "blockerUid", "blockClaim", "phase", "revision"].includes(key)) &&
     typeof state.pending.actionId === "string" &&
     ["income", "aid", "tax", "steal", "exchange", "assassinate", "coup"].includes(state.pending.action) &&
     isUid(state.pending.actorUid) &&
     (state.pending.targetUid === null || isUid(state.pending.targetUid)) &&
     (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&
-    (state.pending.blockerUid === undefined || state.pending.blockerUid === null || isUid(state.pending.blockerUid)) &&
-    ["resolve", "responses", "block-challenge", "exchange", "exchange-select", "target-loss"].includes(state.pending.phase) &&
+    (state.pending.blockerUid === undefined || state.pending.blockerUid === null || isUid(state.pending.blockerUid)) &&\n    (state.pending.blockClaim === undefined || state.pending.blockClaim === null || ROLE_IDS.includes(state.pending.blockClaim)) &&
+    ["resolve", "responses", "block-response", "block-challenge", "exchange", "exchange-select", "target-loss"].includes(state.pending.phase) &&
     Number.isSafeInteger(state.pending.revision) && state.pending.revision === state.revision &&
     state.pending.actorUid === state.turnUid && state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
     "Érvénytelen függőben lévő online akció.");
