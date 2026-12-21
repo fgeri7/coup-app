@@ -599,3 +599,43 @@ export function validateOnlineIntent(intent, state, actorUid) {
   assert(intent.payload === null, "A kliens nem küldhet tetszőleges játékállapot-módosítást.");
   return true;
 }
+
+
+/**
+ * Return the ordered players who may still react to the current public window.
+ * Responses are collected in seat order, skipping eliminated players and the
+ * acting player (or blocker during a block challenge). The host persists the
+ * response set separately and closes the window only after every UID answers.
+ */
+export function onlineResponseOrder(state, respondedUids = []) {
+  validateOnlineState(state);
+  assert(isRecord(state.pending), "Nincs aktív válaszablak.");
+  assert(Array.isArray(respondedUids) && respondedUids.every(isUid) &&
+    new Set(respondedUids).size === respondedUids.length,
+  "Érvénytelen online válaszlista.");
+  const pending = state.pending;
+  const excludedUid = pending.phase === "block-challenge"
+    ? pending.blockerUid : pending.actorUid;
+  const eligible = state.players
+    .filter(player => !player.eliminated && player.uid !== excludedUid)
+    .sort((a, b) => a.seat - b.seat);
+  assert(respondedUids.every(uid => eligible.some(player => player.uid === uid)),
+    "A válaszlistában nem jogosult játékos szerepel.");
+  return eligible.filter(player => !respondedUids.includes(player.uid)).map(player => player.uid);
+}
+
+/**
+ * Close a block-challenge window when nobody challenges the blocker.
+ * The block stands and the action is cancelled; the actor's reserved
+ * assassination/coup cost remains spent, as required by Coup.
+ */
+export function resolveOnlineUnchallengedBlock(state) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.phase === "block-challenge",
+  "Nincs lezárható blokkolási kihívás.");
+  const next = structuredClone(state);
+  advanceOnlineTurn(next, next.pending.actorUid);
+  validateOnlineState(next);
+  return next;
+}
