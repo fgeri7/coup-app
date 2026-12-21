@@ -602,3 +602,21 @@ test("unchallenged online block window closes the action and advances the turn",
   assert.equal(resolved.turnNumber, 2);
   assert.equal(resolved.players[0].coins, 2);
 });
+
+
+test("online block response order restricts theft and assassination to the target", () => {
+  const roster = [
+    { uid: "host-target-0001", name: "Anna" },
+    { uid: "guest-target-002", name: "Bence" },
+    { uid: "guest-target-003", name: "Cecil" }
+  ];
+  const cards = ["duke", "duke", "duke", "assassin", "assassin", "assassin", "captain", "captain", "captain", "ambassador", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
+  const initial = createOnlineState(roster, cards.slice(6), [cards.slice(0, 2), cards.slice(2, 4), cards.slice(4, 6)], roster[0].uid, "target-response-123");
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: roster[0].uid,
+    baseRevision: initial.revision, action: "steal", targetUid: roster[1].uid, payload: null
+  }, roster[0].uid);
+  const blockWindow = resolveOnlineUnchallengedAction(pending);
+  assert.deepEqual(onlineResponseOrder(blockWindow), [roster[1].uid]);
+  assert.deepEqual(onlineResponseOrder(blockWindow, [roster[1].uid]), []);
+});
