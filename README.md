@@ -16,8 +16,17 @@ A repository GitHub Pages szolgáltatásával publikálható:
 2. A webhely: https://fgeri7.github.io/coup-app/
 3. Androidon Chrome → menü → Alkalmazás telepítése.
 
-## Online többeszközös mód
-Az online szoba UI jelenleg tájékoztató jellegű; valós idejű többeszközös játékmenet még nincs implementálva. Ehhez Firebase Authentication (Anonymous) és Cloud Firestore szükséges, továbbá egy host-authoritative játékmenet és szigorúbb Firestore szabályok. A Firebase projektet nem állítottam be automatikusan, és nem tettem közzé biztonsági kulcsot.
+## Online mód – jelenlegi állapot
+- Firebase Anonymous Authentication és Firestore kapcsolat bekötve.
+- 6 jegyű szobakód létrehozása és csatlakozás.
+- Valós idejű lobby-játékoslista több eszköz között.
+- A tényleges játékmenet-szinkronizálás, privát befolyáslapok és host által vezérelt akciófeldolgozás még fejlesztendő; a lobby nem jelenti azt, hogy az online parti már játszható.
+
+### Firebase beállítás
+1. Authentication → Sign-in method → Anonymous legyen engedélyezve.
+2. Hozz létre Cloud Firestore adatbázist.
+3. A repository gyökerében lévő `firestore.rules` tartalmát másold a Firebase Console → Firestore Database → Rules felületére, majd Publish.
+4. A Firebase webes konfiguráció az `online.js` fájlban található. Ez kliensoldali konfiguráció, nem admin kulcs.
 
 ## Szabály-megjegyzések / korlátok
 Ez egy első játszható prototípus, nem hivatalos Coup-termék. Az akciók és a blöffölés alapfolyamata implementálva van, de a teljes hivatalos szabályrendszer (minden reakcióablak, kihívóválasztás, AI-stratégia és kivétel) még nincs teljesen lefedve. A játék előtt érdemes a fizikai szabálykönyvet használni döntetlen vagy vitás helyzetekben.
