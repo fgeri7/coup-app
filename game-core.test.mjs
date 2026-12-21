@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, replaceInfluence, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -196,4 +196,31 @@ test("exchange conserves every card across the hand and deck", () => {
   const after = [...deck, ...kept, ...returned].sort();
   assert.deepEqual(after, before);
   assert.equal(kept.length, hand.length);
+});
+
+
+test("successful challenge replacement returns the revealed card and preserves hand size", () => {
+  const deck = ["duke", "captain", "assassin"];
+  const hand = ["ambassador", null];
+  const result = replaceInfluence(deck, hand, 0, () => 0.5);
+  assert.equal(result.replaced, "ambassador");
+  assert.equal(result.influence.length, 2);
+  assert.equal(result.influence[1], null);
+  assert.ok(ROLE_IDS.includes(result.influence[0]));
+  assert.equal(result.deck.length, 3);
+  assert.deepEqual(hand, ["ambassador", null]);
+  assert.deepEqual(deck, ["duke", "captain", "assassin"]);
+  assert.deepEqual([...result.deck, ...result.influence.filter(Boolean)].sort(),
+    ["duke", "captain", "assassin", "ambassador"].sort());
+});
+
+test("influence replacement rejects eliminated slots and malformed state without mutation", () => {
+  const deck = ["duke"];
+  const hand = [null, "captain"];
+  assert.throws(() => replaceInfluence(deck, hand, 0), RangeError);
+  assert.throws(() => replaceInfluence(deck, hand, 2), RangeError);
+  assert.throws(() => replaceInfluence(["bad"], hand, 1), TypeError);
+  assert.throws(() => replaceInfluence(deck, hand, 1, null), TypeError);
+  assert.deepEqual(deck, ["duke"]);
+  assert.deepEqual(hand, [null, "captain"]);
 });
