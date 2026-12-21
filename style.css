@@ -37,3 +37,16 @@ dialog .close{cursor:pointer;line-height:1}
 .room-code{font-size:clamp(2.2rem,10vw,3rem)}
 @media(max-width:520px){.top{height:58px;padding:0 16px}.brand{font-size:.78rem}.hero{margin:52px 14px 0;padding:26px 18px}.hero h1{margin:24px 0}.actions{display:grid}.actions button{width:100%}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.player{padding:10px}.cards{flex-wrap:wrap}.game{padding-left:12px;padding-right:12px}.bar h2{font-size:1.25rem}.moves{grid-template-columns:repeat(2,minmax(0,1fr))}.moves button{padding:10px;min-width:0}.board{border-radius:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Original Coup seal and editorial title treatment. */
+.hero{position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 24%,#d9aa5210,transparent 52%)}
+.hero-art{display:block;position:relative;width:min(78%,390px);height:auto;margin:8px auto -12px;filter:drop-shadow(0 18px 28px #0008);animation:seal-arrive .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes seal-arrive{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.eyebrow{position:relative}
+.hero h1{position:relative}
+.player{position:relative;overflow:hidden}
+.player.active::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,transparent 30%,#f5d58b0b 50%,transparent 70%)}
+@media(max-width:520px){.hero-art{width:min(86%,310px);margin-top:0;margin-bottom:-8px}}
+@media(prefers-reduced-motion:reduce){.hero-art{animation:none}}
