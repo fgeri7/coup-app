@@ -6,9 +6,16 @@ export function createDeck(random = Math.random) {
 }
 
 export function shuffle(cards, random = Math.random) {
+  if (!Array.isArray(cards) || typeof random !== "function") {
+    throw new TypeError("A keveréshez kártyatömb és véletlenszám-generátor szükséges.");
+  }
   const result = [...cards];
   for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
+    const value = random();
+    if (!Number.isFinite(value) || value < 0 || value >= 1) {
+      throw new RangeError("A véletlenszám-generátornak 0 és 1 közötti értéket kell adnia.");
+    }
+    const j = Math.floor(value * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
