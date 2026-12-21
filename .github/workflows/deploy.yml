@@ -33,6 +33,8 @@ jobs:
         run: node --test game-core.test.mjs online-engine.test.mjs worker/index.test.mjs
       - name: Validate manifest
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
+      - name: Validate Cloudflare Worker bundle
+        run: npx --yes wrangler@4 deploy --dry-run
   deploy:
     if: github.ref == 'refs/heads/main'
     name: Publish to GitHub Pages
