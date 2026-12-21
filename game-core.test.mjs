@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, replaceInfluence, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, replaceInfluence, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames, canViewInfluence } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -223,4 +223,17 @@ test("influence replacement rejects eliminated slots and malformed state without
   assert.throws(() => replaceInfluence(deck, hand, 1, null), TypeError);
   assert.deepEqual(deck, ["duke"]);
   assert.deepEqual(hand, [null, "captain"]);
+});
+
+
+test("live local games reveal only the active human player's own influence", () => {
+  const human = { ai: false };
+  const ai = { ai: true };
+  const otherHuman = { ai: false };
+  assert.equal(canViewInfluence(human, human), true);
+  assert.equal(canViewInfluence(human, ai), false);
+  assert.equal(canViewInfluence(ai, ai), false);
+  assert.equal(canViewInfluence(human, otherHuman), false);
+  assert.equal(canViewInfluence(human, ai, true), true);
+  assert.equal(canViewInfluence(null, human, true), true);
 });
