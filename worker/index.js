@@ -1,7 +1,7 @@
 import { createDeck, deal } from "./game-core.mjs";
 import {
   createOnlineState, publicOnlineState, privateOnlineHand,
-  beginOnlineAction, beginOnlineBlock, beginOnlineExchange, resolveOnlineClaimChallenge,
+  beginOnlineAction, beginOnlineBlock, beginOnlineExchange, resolveUncontestedOnlineAction, resolveOnlineClaimChallenge,
   resolveOnlineBlockChallenge, resolveOnlineUnchallengedAction,
   resolveOnlineUnchallengedBlock, resolveOnlineUnblockedAction, resolveOnlineTargetInfluenceLoss,
   beginOnlineExchange, finalizeOnlineExchange, validateOnlineReactionIntent,
@@ -100,6 +100,7 @@ export class CoupRoom {
       hand: this.data.hands && this.data.hands[uid] ? privateOnlineHand(this.data.hands, uid) : null,
       isHost: uid === this.data.hostUid,
       responsesRemaining: this.data.game?.pending ? onlineResponseOrder(this.data.game, this.data.responded).length : 0,
+      responseQueue: this.data.game?.pending ? onlineResponseOrder(this.data.game, this.data.responded) : [],
       exchangeOptions: this.data.exchangeOptions?.uid === uid ? this.data.exchangeOptions.cards : null });
   }
   start(uid) {
@@ -120,7 +121,7 @@ export class CoupRoom {
     try {
       this.data.game = beginOnlineAction(this.data.game, intent, uid);
       this.data.responded = [];
-      if (this.data.game.pending.phase === "resolve") this.data.game = resolveOnlineUnchallengedAction(this.data.game);
+      if (this.data.game.pending.phase === "resolve") this.data.game = resolveUncontestedOnlineAction(this.data.game);
       this.data.updatedAt = Date.now(); this.save();
       return this.snapshot(uid);
     } catch (error) { return fail(error.message); }
