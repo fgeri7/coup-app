@@ -127,7 +127,10 @@ test("online income action opens and resolves a revisioned turn window", () => {
 });
 
 test("online assassination and coup reserve their costs when the action begins", () => {
-  const initial = state();
+  const initial = {
+    ...state(),
+    players: state().players.map((player, index) => index === 0 ? { ...player, coins: 3 } : player)
+  };
   const assassination = {
     protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
     baseRevision: initial.revision, action: "assassinate", targetUid: players[1].uid, payload: null
