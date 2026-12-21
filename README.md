@@ -8,7 +8,8 @@ Magyar nyelvű, mobilra optimalizált, telepíthető PWA a Coup társasjátékho
 - Magyar kezelőfelület és karakternevek.
 - Alap akciók: jövedelem, külföldi segély, adószedés, lopás, csere, merénylet, puccs.
 - Szerepállítások, kihívás és néhány blokkolási lehetőség.
-- PWA manifest és offline cache; Androidon Chrome-ból telepíthető.\n- Külön tesztelhető játékmag-modul a pakli, osztás, csere és érmeküszöbök kezelésére.
+- PWA manifest és offline cache; Androidon Chrome-ból telepíthető.
+- Külön tesztelhető játékmag-modul a pakli, osztás, csere és érmeküszöbök kezelésére.
 
 ## Indítás
 A repository GitHub Pages szolgáltatásával publikálható:
@@ -34,5 +35,7 @@ A repository GitHub Pages szolgáltatásával publikálható:
 Ez egy első játszható prototípus, nem hivatalos Coup-termék. Az akciók és a blöffölés alapfolyamata implementálva van, de a teljes hivatalos szabályrendszer (minden reakcióablak, kihívóválasztás, AI-stratégia és kivétel) még nincs teljesen lefedve. A játék előtt érdemes a fizikai szabálykönyvet használni döntetlen vagy vitás helyzetekben.
 
 ## Fejlesztői ellenőrzés
-- JavaScript szintaxis: `node --check app.js`
-- A böngészős játékmenet tesztelése még szükséges valódi készüléken.
+- JavaScript szintaxis: `node --check --input-type=module < app.js`
+- Automatizált szabálytesztek: `node --test game-core.test.mjs`
+- A GitHub Actions build a szintaxisellenőrzést és a szabályteszteket is futtatja.
+- A böngészős játékmenet és a többeszközös online mód valós készülékes tesztelése még szükséges.
