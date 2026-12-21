@@ -176,7 +176,7 @@ export function validateOnlineState(state) {
     (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&
     ["resolve", "responses"].includes(state.pending.phase) &&
     Number.isSafeInteger(state.pending.revision) && state.pending.revision === state.revision &&
-    state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
+    state.pending.actorUid === state.turnUid && state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
     "Érvénytelen függőben lévő online akció.");
   return true;
 }
