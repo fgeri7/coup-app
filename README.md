@@ -5,7 +5,7 @@ Magyar nyelvű, mobilra optimalizált, telepíthető PWA a Coup társasjátékho
 ## Jelenlegi funkciók
 - 2–6 játékos egy készüléken, pass-and-play.
 - Emberi és egyszerű AI-ellenfelek vegyesen (az AI-játékos neve 🤖 jellel kezdődjön).
-- Magyar kezelőfelület, egyedi arany címer és öt saját illusztrált szerepkártya.
+- Magyar kezelőfelület, egyedi arany címer, öt saját illusztrált szerepkártya és külön grafikával megrajzolt titkos kártyahátlap.
 - Egyedi játékosnevek, legfeljebb 20 karakterrel; önmagad nem jelölheted célpontnak.
 - Alap akciók: jövedelem, külföldi segély, adószedés, lopás, csere, merénylet, puccs.
 - Szerepállítások és kihívások; a blokkolást bármelyik életben lévő ellenfél megkérdőjelezheti, emberi és AI-játékosokkal vegyes partiban is.
