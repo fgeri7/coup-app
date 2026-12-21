@@ -60,28 +60,29 @@ export class CoupRoom {
       return await this.ctx.blockConcurrencyWhile(async () => {
         await this.load();
         const path = url.pathname;
-        if (path === "/create" && request.method === "POST") return this.create(user.uid, body);
-        if (path === "/join" && request.method === "POST") return this.join(user.uid, body);
+        if (path === "/create" && request.method === "POST") return await this.create(user.uid, body);
+        if (path === "/join" && request.method === "POST") return await this.join(user.uid, body);
         if (!this.data) return fail("A szoba nem található.", 404);
         if (path === "/state" && request.method === "GET") return this.snapshot(user.uid);
-        if (path === "/start" && request.method === "POST") return this.start(user.uid);
-        if (path === "/action" && request.method === "POST") return this.action(user.uid, body);
-        if (path === "/respond" && request.method === "POST") return this.respond(user.uid, body);
-        if (path === "/leave" && request.method === "POST") return this.leave(user.uid);
+        if (path === "/start" && request.method === "POST") return await this.start(user.uid);
+        if (path === "/action" && request.method === "POST") return await this.action(user.uid, body);
+        if (path === "/respond" && request.method === "POST") return await this.respond(user.uid, body);
+        if (path === "/leave" && request.method === "POST") return await this.leave(user.uid);
         return fail("Ismeretlen művelet.", 404);
       });
     } catch (error) { return fail(error.message || "Szerverhiba.", 400); }
   }
-  create(uid, body) {
+  async create(uid, body) {
     if (this.data) return fail("A szobakód már foglalt.", 409);
     const name = cleanName(body.name);
     if (!name) return fail("Adj meg egy játékosnevet.");
     this.data = { status: "waiting", hostUid: uid, players: [{ uid, name, seat: 0 }],
       game: null, hands: null, deck: null, responded: [], exchangeOptions: null, updatedAt: Date.now() };
-    this.save();
+    await this.save();
+    await this.ctx.storage.setAlarm(Date.now() + 30 * 60 * 1000);
     return json({ ok: true, room: this.data.players, status: "waiting" });
   }
-  join(uid, body) {
+  async join(uid, body) {
     const name = cleanName(body.name);
     if (!name) return fail("Adj meg egy játékosnevet.");
     if (this.data.status !== "waiting") return fail("A játék már elindult.", 409);
@@ -89,7 +90,8 @@ export class CoupRoom {
     if (this.data.players.length >= 6) return fail("A szoba megtelt.", 409);
     if (this.data.players.some(p => p.name.toLocaleLowerCase("hu") === name.toLocaleLowerCase("hu"))) return fail("Ez a név már foglalt.");
     this.data.players.push({ uid, name, seat: this.data.players.length });
-    this.data.updatedAt = Date.now(); this.save();
+    this.data.updatedAt = Date.now(); await this.save();
+    await this.ctx.storage.setAlarm(Date.now() + 30 * 60 * 1000);
     return json({ ok: true, status: this.data.status, players: this.data.players });
   }
   member(uid) { return this.data.players.some(p => p.uid === uid); }
@@ -113,20 +115,21 @@ export class CoupRoom {
     this.data.game = createOnlineState(this.data.players, deck, hands, uid, gameId);
     this.data.deck = deck; this.data.hands = handsByUid;
     this.data.status = "playing"; this.data.responded = [];
-    this.data.updatedAt = Date.now(); this.save();
+    await this.ctx.storage.deleteAlarm();
+    this.data.updatedAt = Date.now(); await this.save();
     return json({ ok: true, public: publicOnlineState(this.data.game) });
   }
-  action(uid, intent) {
+  async action(uid, intent) {
     if (!this.member(uid) || this.data.status !== "playing") return fail("A játék nem aktív.", 403);
     try {
       this.data.game = beginOnlineAction(this.data.game, intent, uid);
       this.data.responded = [];
       if (this.data.game.pending.phase === "resolve") this.data.game = resolveUncontestedOnlineAction(this.data.game);
-      this.data.updatedAt = Date.now(); this.save();
+      this.data.updatedAt = Date.now(); await this.save();
       return this.snapshot(uid);
     } catch (error) { return fail(error.message); }
   }
-  respond(uid, intent) {
+  async respond(uid, intent) {
     if (!this.member(uid) || this.data.status !== "playing") return fail("A játék nem aktív.", 403);
     try {
       const state = this.data.game;
@@ -176,10 +179,17 @@ export class CoupRoom {
     if (!this.member(uid)) return fail("Nem vagy tagja a szobának.", 403);
     if (this.data.status === "playing") return fail("A parti közben a kilépés nem engedélyezett.");
     this.data.players = this.data.players.filter(p => p.uid !== uid).map((p, i) => ({ ...p, seat: i }));
-    if (!this.data.players.length) { this.data = null; this.ctx.storage.delete("room"); }
+    if (!this.data.players.length) { this.data = null; await this.ctx.storage.delete("room"); }
     else if (uid === this.data.hostUid) { this.data = null; this.ctx.storage.delete("room"); }
-    else this.save();
+    else await this.save();
     return json({ ok: true });
+  }
+  async alarm() {
+    await this.load();
+    if (this.data?.status === "waiting") {
+      this.data = null;
+      await this.ctx.storage.deleteAll();
+    }
   }
 }
 
