@@ -144,7 +144,7 @@ export function resolveOnlineUnchallengedAction(state) {
   assert(state.status === "playing" && isRecord(state.pending) &&
     state.pending.phase === "responses", "Nincs lezárható online válaszablak.");
   const pending = state.pending;
-  assert(pending.claim === null || pending.action === "aid",
+  assert(pending.claim === null || pending.action === "aid" || pending.action === "exchange",
     "Az állított szerepet előbb ellenőrizni kell.");
   const next = structuredClone(state);
   const actor = next.players.find(player => player.uid === pending.actorUid);
