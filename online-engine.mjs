@@ -474,7 +474,10 @@ export function loseOnlineInfluence(state, handsByUid, uid, cardIndex) {
   }
   next.revision += 1;
   if (next.pending) next.pending.revision = next.revision;
-  validateOnlineState(next);
+  // During a challenge resolution, the target may be eliminated by the
+  // challenge loss itself. The caller immediately closes that action window.
+  const resolvingEliminatedTarget = Boolean(next.pending && next.pending.targetUid === uid && nextPlayer.eliminated);
+  if (!resolvingEliminatedTarget) validateOnlineState(next);
   return { state: next, handsByUid: nextHands };
 }
 
