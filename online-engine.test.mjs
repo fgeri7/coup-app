@@ -6,6 +6,8 @@ import {
   resolveOnlineClaimChallenge,
   createOnlineState,
   resolveUncontestedOnlineAction,
+  resolveOnlineUnchallengedAction,
+  resolveOnlineTargetInfluenceLoss,
   privateOnlineHand,
   publicOnlineState,
   validateOnlineIntent,
@@ -260,6 +262,43 @@ test("online false claim challenge makes claimant lose influence and cancels the
   assert.equal(result.handsByUid[players[0].uid].filter(Boolean).length, 1);
   assert.equal(result.state.players[0].influenceCount, 1);
   assert.equal(result.state.players[0].coins, 2);
+  assert.equal(result.state.turnUid, players[1].uid);
+  assert.equal(result.state.pending, null);
+});
+
+
+test("online foreign aid resolves only after its response window closes", () => {
+  const initial = state();
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "aid", targetUid: null, payload: null
+  }, players[0].uid);
+  const resolved = resolveOnlineUnchallengedAction(pending);
+  assert.equal(resolved.players[0].coins, 4);
+  assert.equal(resolved.pending, null);
+  assert.equal(resolved.turnUid, players[1].uid);
+  assert.equal(resolved.turnNumber, 2);
+});
+
+test("online coup reserves its cost and resolves target influence loss atomically", () => {
+  const initial = state();
+  const rich = {
+    ...initial,
+    players: initial.players.map(player => player.uid === players[0].uid
+      ? { ...player, coins: 10 } : player)
+  };
+  const pending = beginOnlineAction(rich, {
+    protocol: 1, gameId: rich.gameId, actorUid: players[0].uid,
+    baseRevision: rich.revision, action: "coup", targetUid: players[1].uid, payload: null
+  }, players[0].uid);
+  assert.equal(pending.players[0].coins, 3);
+  const targetLoss = resolveOnlineUnchallengedAction(pending);
+  const result = resolveOnlineTargetInfluenceLoss(targetLoss, {
+    [players[0].uid]: ["duke", "captain"],
+    [players[1].uid]: ["assassin", "ambassador"]
+  }, players[1].uid, 0);
+  assert.equal(result.state.players[1].influenceCount, 1);
+  assert.equal(result.handsByUid[players[1].uid][0], null);
   assert.equal(result.state.turnUid, players[1].uid);
   assert.equal(result.state.pending, null);
 });
