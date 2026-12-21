@@ -263,14 +263,15 @@ export function beginOnlineExchange(state, handsByUid, deck) {
     hand.filter(Boolean).length === player.influenceCount &&
     Array.isArray(deck) && deck.every(role => ROLE_IDS.includes(role)),
   "A csere privát adatai érvénytelenek.");
-  const drawn = exchangeCards([...deck], hand);
+  const nextDeck = [...deck];
+  const drawn = exchangeCards(nextDeck, hand);
   const next = structuredClone(state);
   next.deckCount = drawn.deck.length;
   next.pending = { ...next.pending, phase: "exchange-select" };
   next.revision += 1;
   next.pending.revision = next.revision;
   validateOnlineState(next);
-  return { state: next, deck: drawn.deck, options: drawn.options, keepCount: drawn.keepCount, actorUid: uid };
+  return { state: next, deck: nextDeck, options: drawn.options, keepCount: drawn.keepCount, actorUid: uid };
 }
 
 /** Commit the acting player's private Ambassador selection and finish the turn. */
