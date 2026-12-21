@@ -488,3 +488,35 @@ test("unchallenged online role claims resolve normally and open required block w
   const unblocked = resolveOnlineUnblockedAction(assassinationWindow);
   assert.equal(unblocked.pending.phase, "target-loss");
 });
+
+
+test("online exchange accepts a one-card draw when the remaining deck becomes empty", () => {
+  const roster = [
+    { uid: "host-exchange-01", name: "Anna" },
+    { uid: "guest-exchange-2", name: "Bence" }
+  ];
+  const initial = createOnlineState(roster, ["duke"], [
+    ["captain", "ambassador"], ["assassin", "contessa"]
+  ], roster[0].uid, "exchange-edge-123");
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: roster[0].uid,
+    baseRevision: initial.revision, action: "exchange", targetUid: null, payload: null
+  }, roster[0].uid);
+  const exchangeWindow = resolveOnlineUnchallengedAction(pending);
+  const drawn = beginOnlineExchange(exchangeWindow, {
+    [roster[0].uid]: ["captain", "ambassador"],
+    [roster[1].uid]: ["assassin", "contessa"]
+  }, ["duke"]);
+  assert.equal(drawn.deck.length, 0);
+  assert.equal(drawn.options.length, 3);
+  const finalized = finalizeOnlineExchange(
+    drawn.state,
+    { [roster[0].uid]: ["captain", "ambassador"], [roster[1].uid]: ["assassin", "contessa"] },
+    drawn.deck,
+    drawn.options,
+    [0, 1],
+    () => 0
+  );
+  assert.equal(finalized.state.pending, null);
+  assert.equal(finalized.handsByUid[roster[0].uid].filter(Boolean).length, 2);
+});
