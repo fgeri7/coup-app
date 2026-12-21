@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  beginOnlineAction,\n  createOnlineState,\n  resolveUncontestedOnlineAction,
+  beginOnlineAction,
+  createOnlineState,
+  resolveUncontestedOnlineAction,
   privateOnlineHand,
   publicOnlineState,
   validateOnlineIntent,
