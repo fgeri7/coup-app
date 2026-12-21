@@ -1,4 +1,4 @@
-import { ROLE_IDS, validPlayerNames } from "./game-core.mjs";
+import { ROLE_IDS, validPlayerNames, legalAction, actionCost } from "./game-core.mjs";
 
 export const ONLINE_PROTOCOL_VERSION = 1;
 export const ONLINE_MAX_PLAYERS = 6;
@@ -197,6 +197,9 @@ export function validateOnlineIntent(intent, state, actorUid) {
     "Elavult játékállapot. Frissítsd a játékot, mielőtt újra próbálkozol.");
   assert(["income", "aid", "tax", "steal", "exchange", "assassinate", "coup"].includes(intent.action),
     "Ismeretlen online akció.");
+  const actor = state.players.find(player => player.uid === actorUid);
+  assert(legalAction(intent.action, actor.coins), "Az akció a jelenlegi érmeegyenleggel nem szabályos; 10 vagy több érménél puccsot kell indítani.");
+  assert(actor.coins >= actionCost(intent.action), "Nincs elég érme ehhez az akcióhoz.");
   const needsTarget = ["steal", "assassinate", "coup"].includes(intent.action);
   if (needsTarget) {
     assert(isUid(intent.targetUid) && intent.targetUid !== actorUid &&
