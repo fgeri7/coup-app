@@ -275,8 +275,12 @@ export class CoupRoom {
         }
       } else if (pending.phase === "exchange-select") {
         const count = state.players.find(player => player.uid === pending.actorUid).influenceCount;
-        const indexes = Array.from({ length: this.data.exchangeOptions.cards.length }, (_, i) => i)
-          .sort(() => random() - 0.5).slice(0, count);
+        const indexes = Array.from({ length: this.data.exchangeOptions.cards.length }, (_, i) => i);
+        for (let i = indexes.length - 1; i > 0; i--) {
+          const j = randomIndex(i + 1);
+          [indexes[i], indexes[j]] = [indexes[j], indexes[i]];
+        }
+        indexes.length = count;
         const result = finalizeOnlineExchange(state, this.data.hands, this.data.deck,
           this.data.exchangeOptions.cards, indexes, random);
         this.data.game = result.state;
