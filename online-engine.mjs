@@ -99,7 +99,7 @@ export function validateOnlineState(state) {
   assert(state.players.some(player => player.uid === state.hostUid), "A házigazda hiányzik a játékból.");
   assert(Number.isSafeInteger(state.revision) && state.revision >= 1 &&
     Number.isSafeInteger(state.turnNumber) && state.turnNumber >= 1 &&
-    Number.isInteger(state.deckCount) && state.deckCount >= 0 && state.deckCount <= 3,
+    Number.isInteger(state.deckCount) && state.deckCount >= 0 && state.deckCount <= 11,
   "Érvénytelen online kör- vagy pakliállapot.");
   assert(state.status === "finished"
     ? state.winnerUid !== null && state.players.some(player => player.uid === state.winnerUid && !player.eliminated)
