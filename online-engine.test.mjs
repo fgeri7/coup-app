@@ -8,6 +8,8 @@ import {
   resolveUncontestedOnlineAction,
   resolveOnlineUnchallengedAction,
   resolveOnlineTargetInfluenceLoss,
+  beginOnlineExchange,
+  finalizeOnlineExchange,
   privateOnlineHand,
   publicOnlineState,
   validateOnlineIntent,
@@ -301,4 +303,50 @@ test("online coup reserves its cost and resolves target influence loss atomicall
   assert.equal(result.handsByUid[players[1].uid][0], null);
   assert.equal(result.state.turnUid, players[1].uid);
   assert.equal(result.state.pending, null);
+});
+
+
+test("online Ambassador exchange keeps the correct number of private cards and conserves the deck", () => {
+  const initial = state();
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "exchange", targetUid: null, payload: null
+  }, players[0].uid);
+  const responsesClosed = resolveOnlineUnchallengedAction(pending);
+  const handsByUid = {
+    [players[0].uid]: ["duke", "captain"],
+    [players[1].uid]: ["assassin", "ambassador"]
+  };
+  const started = beginOnlineExchange(responsesClosed, handsByUid, deck);
+  assert.equal(started.options.length, 4);
+  assert.equal(started.keepCount, 2);
+  assert.equal(started.state.deckCount, deck.length - 2);
+  const finished = finalizeOnlineExchange(
+    started.state, handsByUid, started.deck, started.options, [0, 2], () => 0.25
+  );
+  assert.equal(finished.handsByUid[players[0].uid].filter(Boolean).length, 2);
+  assert.equal(finished.deck.length, deck.length);
+  assert.equal(finished.state.deckCount, deck.length);
+  assert.equal(finished.state.pending, null);
+  assert.equal(finished.state.turnUid, players[1].uid);
+  const allCards = [...finished.deck, ...finished.handsByUid[players[0].uid], ...handsByUid[players[1].uid]];
+  assert.equal(allCards.length, 15);
+  for (const role of ["duke", "assassin", "captain", "ambassador", "contessa"]) {
+    assert.equal(allCards.filter(card => card === role).length, 3);
+  }
+});
+
+test("online exchange rejects malformed or duplicate private selections", () => {
+  const initial = state();
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "exchange", targetUid: null, payload: null
+  }, players[0].uid);
+  const ready = resolveOnlineUnchallengedAction(pending);
+  const privateHands = {
+    [players[0].uid]: ["duke", "captain"],
+    [players[1].uid]: ["assassin", "ambassador"]
+  };
+  const started = beginOnlineExchange(ready, privateHands, deck);
+  assert.throws(() => finalizeOnlineExchange(started.state, privateHands, started.deck, started.options, [0, 0]));
 });
