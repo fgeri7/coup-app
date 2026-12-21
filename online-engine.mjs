@@ -79,6 +79,8 @@ export function privateOnlineHand(handsByUid, uid) {
 export function validateOnlineState(state) {
   assert(isRecord(state) && state.protocol === ONLINE_PROTOCOL_VERSION,
     "Nem támogatott online játékprotokoll.");
+  assert(Object.keys(state).every(key => ["protocol", "gameId", "hostUid", "status", "turnUid", "turnNumber", "revision", "players", "deckCount", "pending", "winnerUid", "updatedAt"].includes(key)),
+    "A nyilvános játékállapot nem tartalmazhat privát vagy ismeretlen mezőket.");
   assert(typeof state.gameId === "string" && state.gameId.length >= 8 &&
     isUid(state.hostUid) && ["playing", "finished"].includes(state.status),
   "Érvénytelen online játékállapot.");
@@ -94,16 +96,18 @@ export function validateOnlineState(state) {
     Number.isInteger(player.seat) && player.seat >= 0 && player.seat < state.players.length &&
     player.eliminated === (player.influenceCount === 0)),
   "Érvénytelen nyilvános játékosállapot.");
-  assert(state.players.every((player, index) => state.players.some(other => other.seat === index)),
-    "Az online ülésrend hiányos.");
+  assert(state.players.every((player, index) => state.players.some(other => other.seat === index)) &&
+    validPlayerNames(state.players.map(player => player.name)) &&
+    state.players.every(player => Object.keys(player).every(key => ["uid", "name", "coins", "influenceCount", "eliminated", "seat"].includes(key))),
+    "Az online ülésrend, játékosnév vagy nyilvános játékosadat érvénytelen.");
   assert(state.players.some(player => player.uid === state.hostUid), "A házigazda hiányzik a játékból.");
   assert(Number.isSafeInteger(state.revision) && state.revision >= 1 &&
     Number.isSafeInteger(state.turnNumber) && state.turnNumber >= 1 &&
     Number.isInteger(state.deckCount) && state.deckCount >= 0 && state.deckCount <= 11,
   "Érvénytelen online kör- vagy pakliállapot.");
   assert(state.status === "finished"
-    ? state.winnerUid !== null && state.players.some(player => player.uid === state.winnerUid && !player.eliminated)
-    : state.winnerUid === null && state.players.some(player => player.uid === state.turnUid && !player.eliminated),
+    ? state.winnerUid !== null && state.players.filter(player => !player.eliminated).length === 1 && state.players.some(player => player.uid === state.winnerUid && !player.eliminated)
+    : state.winnerUid === null && state.players.filter(player => !player.eliminated).length >= 2 && state.players.some(player => player.uid === state.turnUid && !player.eliminated),
   "Ellentmondásos online játéklezárás vagy körjelölés.");
   assert(state.pending === null || isRecord(state.pending), "Érvénytelen függőben lévő online akció.");
   return true;
