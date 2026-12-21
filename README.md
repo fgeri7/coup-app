@@ -66,5 +66,7 @@ A Worker `FIREBASE_PROJECT_ID` értéke a `wrangler.toml` fájlban a meglévő `
 - A játékállapotot kizárólag a szerver módosítja; a kliens nem küldhet tetszőleges állapotpatch-et vagy szerepkártya-értéket.
 - A játékosok csak a saját privát lapjaikat és a nyilvános játékállapotot kapják meg.
 - A szerver kezeli az akciókat, kihívásokat, blokkolásokat, lapvesztést, csereválasztást és a körváltást.
-- A Durable Object a kapcsolat megszakadása után is megőrzi a partit; visszacsatlakozáskor a kliens lekéri az aktuális állapotot.
+- WebSocket-alapú élő állapotszinkronizálás működik; a kliens kapcsolatvesztéskor automatikusan újracsatlakozik, és tartalék lekérdezést használ.
+- A Durable Object a kapcsolat megszakadása után is megőrzi a partit; visszacsatlakozáskor ugyanaz a Firebase-azonosító visszaléphet a saját helyére.
+- Ha egy játékos egy reakcióablakban 45 másodpercig nem válaszol, a szerver automatikusan továbbviszi a reakciósort; célpont-lapvesztésnél és csereválasztásnál biztonságos automatikus választ alkalmaz.
 - A Cloudflare Worker telepítése szükséges ahhoz, hogy az online mód két külön készülékről elérhető legyen. A GitHub Pages önmagában csak a kliensoldalt szolgálja ki.
