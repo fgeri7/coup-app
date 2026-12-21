@@ -10,6 +10,8 @@ import {
   resolveOnlineTargetInfluenceLoss,
   beginOnlineExchange,
   finalizeOnlineExchange,
+  beginOnlineBlock,
+  resolveOnlineBlockChallenge,
   privateOnlineHand,
   publicOnlineState,
   validateOnlineIntent,
@@ -349,4 +351,54 @@ test("online exchange rejects malformed or duplicate private selections", () => 
   };
   const started = beginOnlineExchange(ready, privateHands, deck);
   assert.throws(() => finalizeOnlineExchange(started.state, privateHands, started.deck, started.options, [0, 0]));
+});
+
+
+test("online foreign-aid block can be challenged and a false block gives aid to the actor", () => {
+  const roster = [
+    { uid: "host-00000001", name: "Anna" },
+    { uid: "guest-00000002", name: "Bence" },
+    { uid: "guest-00000003", name: "Cecil" }
+  ];
+  const allCards = ["duke", "duke", "duke", "assassin", "assassin", "assassin", "captain", "captain", "captain", "ambassador", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
+  const threeState = createOnlineState(roster, allCards.slice(6), [allCards.slice(0, 2), allCards.slice(2, 4), allCards.slice(4, 6)], roster[0].uid, "block-game-123");
+  const pending = beginOnlineAction(threeState, {
+    protocol: 1, gameId: threeState.gameId, actorUid: roster[0].uid,
+    baseRevision: threeState.revision, action: "aid", targetUid: null, payload: null
+  }, roster[0].uid);
+  const blocked = beginOnlineBlock(pending, roster[1].uid, "duke");
+  const result = resolveOnlineBlockChallenge(blocked, {
+    [roster[0].uid]: ["duke", "captain"],
+    [roster[1].uid]: ["assassin", "ambassador"],
+    [roster[2].uid]: ["captain", "contessa"]
+  }, allCards.slice(6), roster[0].uid, 0, () => 0.3);
+  assert.equal(result.outcome, "block-failed");
+  assert.equal(result.state.players[0].coins, 4);
+  assert.equal(result.state.players[1].influenceCount, 1);
+  assert.equal(result.state.pending, null);
+  assert.equal(result.state.turnUid, roster[1].uid);
+});
+
+test("online foreign-aid block stands when the blocker proves the Duke claim", () => {
+  const roster = [
+    { uid: "host-10000001", name: "Anna" },
+    { uid: "guest-10000002", name: "Bence" },
+    { uid: "guest-10000003", name: "Cecil" }
+  ];
+  const allCards = ["duke", "duke", "duke", "assassin", "assassin", "assassin", "captain", "captain", "captain", "ambassador", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
+  const threeState = createOnlineState(roster, allCards.slice(6), [allCards.slice(0, 2), allCards.slice(2, 4), allCards.slice(4, 6)], roster[0].uid, "block-game-456");
+  const pending = beginOnlineAction(threeState, {
+    protocol: 1, gameId: threeState.gameId, actorUid: roster[0].uid,
+    baseRevision: threeState.revision, action: "aid", targetUid: null, payload: null
+  }, roster[0].uid);
+  const blocked = beginOnlineBlock(pending, roster[1].uid, "duke");
+  const result = resolveOnlineBlockChallenge(blocked, {
+    [roster[0].uid]: ["captain", "ambassador"],
+    [roster[1].uid]: ["duke", "assassin"],
+    [roster[2].uid]: ["captain", "contessa"]
+  }, allCards.slice(6), roster[0].uid, 0, () => 0.3);
+  assert.equal(result.outcome, "block-upheld");
+  assert.equal(result.state.players[0].influenceCount, 1);
+  assert.equal(result.state.players[0].coins, 2);
+  assert.equal(result.state.pending, null);
 });
