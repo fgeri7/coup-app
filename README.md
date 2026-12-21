@@ -8,7 +8,7 @@ Magyar nyelvű, mobilra optimalizált, telepíthető PWA a Coup társasjátékho
 - Magyar kezelőfelület és karakternevek.
 - Alap akciók: jövedelem, külföldi segély, adószedés, lopás, csere, merénylet, puccs.
 - Szerepállítások, kihívás és néhány blokkolási lehetőség.
-- PWA manifest és offline cache; Androidon Chrome-ból telepíthető.
+- PWA manifest és offline cache; Androidon Chrome-ból telepíthető.\n- Külön tesztelhető játékmag-modul a pakli, osztás, csere és érmeküszöbök kezelésére.
 
 ## Indítás
 A repository GitHub Pages szolgáltatásával publikálható:
