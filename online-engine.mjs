@@ -266,7 +266,7 @@ export function beginOnlineExchange(state, handsByUid, deck) {
   const nextDeck = [...deck];
   const drawn = exchangeCards(nextDeck, hand);
   const next = structuredClone(state);
-  next.deckCount = drawn.deck.length;
+  next.deckCount = nextDeck.length;
   next.pending = { ...next.pending, phase: "exchange-select" };
   next.revision += 1;
   next.pending.revision = next.revision;
