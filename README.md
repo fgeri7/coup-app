@@ -15,7 +15,7 @@ Magyar nyelvű, mobilra optimalizált, telepíthető PWA a Coup társasjátékho
 
 ## Indítás
 A repository GitHub Pages szolgáltatásával publikálható:
-1. Settings → Pages → Build and deployment → GitHub Actions (vagy Deploy from a branch / main / root).
+1. Settings → Pages → Build and deployment → Source: **GitHub Actions**. A workflow nem tudja automatikusan bekapcsolni a Pages szolgáltatást a repóhoz, ezt a beállítást a tulajdonosnak kell elvégeznie.
 2. A webhely: https://fgeri7.github.io/coup-app/
 3. Androidon Chrome → menü → Alkalmazás telepítése.
 
@@ -31,7 +31,7 @@ A repository GitHub Pages szolgáltatásával publikálható:
 1. Authentication → Sign-in method → Anonymous legyen engedélyezve.
 2. Hozz létre Cloud Firestore adatbázist.
 3. Authentication → Settings → Authorized domains részen add hozzá a `fgeri7.github.io` domaint, ha még nincs a listában.
-3. A repository gyökerében lévő `firestore.rules` tartalmát másold a Firebase Console → Firestore Database → Rules felületére, majd Publish. Ha a szabályfájl később módosul, a friss változatot is újra közzé kell tenni.
+3. A repository gyökerében lévő `firestore.rules` tartalmát másold a Firebase Console → Firestore Database → Rules felületére, majd Publish. **Minden későbbi szabálymódosítás után újra közzé kell tenni a friss változatot is.**
 4. A Firebase webes konfiguráció az `online.js` fájlban található. Ez kliensoldali konfiguráció, nem admin kulcs.
 
 ## Szabály-megjegyzések / korlátok
