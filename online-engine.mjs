@@ -485,7 +485,8 @@ export function validateOnlineState(state) {
     ["income", "aid", "tax", "steal", "exchange", "assassinate", "coup"].includes(state.pending.action) &&
     isUid(state.pending.actorUid) &&
     (state.pending.targetUid === null || isUid(state.pending.targetUid)) &&
-    (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&\n    (state.pending.blockerUid === undefined || state.pending.blockerUid === null || isUid(state.pending.blockerUid)) &&
+    (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&
+    (state.pending.blockerUid === undefined || state.pending.blockerUid === null || isUid(state.pending.blockerUid)) &&
     ["resolve", "responses", "block-challenge", "exchange", "exchange-select", "target-loss"].includes(state.pending.phase) &&
     Number.isSafeInteger(state.pending.revision) && state.pending.revision === state.revision &&
     state.pending.actorUid === state.turnUid && state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
