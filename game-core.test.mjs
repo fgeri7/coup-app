@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, finalizeExchange, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, replaceInfluence, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames, canViewInfluence } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, finalizeExchange, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, replaceInfluence, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, chooseTarget, validPlayerNames, canViewInfluence } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -273,4 +273,20 @@ test("coin transfers reject fractional and unsafe integer states", () => {
   assert.throws(() => stolenCoins(1.5), RangeError);
   assert.throws(() => stolenCoins(Number.MAX_SAFE_INTEGER + 1), RangeError);
   assert.throws(() => stolenCoins(2, 1.5), RangeError);
+});
+
+
+test("AI chooses action-aware living targets without mutating player state", () => {
+  const players = [
+    { name: "rich", coins: 8, influence: ["duke", "captain"] },
+    { name: "weak", coins: 2, influence: ["assassin", null] },
+    { name: "out", coins: 20, influence: [null, null] }
+  ];
+  assert.equal(chooseTarget(players, "steal", () => 0.5).name, "rich");
+  assert.equal(chooseTarget(players, "coup", () => 0.5).name, "weak");
+  assert.equal(chooseTarget(players, "assassinate", () => 0.5).name, "weak");
+  assert.equal(players[0].coins, 8);
+  assert.throws(() => chooseTarget(players, "tax"), TypeError);
+  assert.throws(() => chooseTarget([{ coins: 0, influence: [null, null] }], "coup"), RangeError);
+  assert.throws(() => chooseTarget(players, "steal", () => 1), RangeError);
 });
