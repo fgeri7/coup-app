@@ -24,6 +24,7 @@ A repository GitHub Pages szolgáltatásával publikálható:
 - 6 jegyű szobakód létrehozása és csatlakozás.
 - Valós idejű lobby-játékoslista több eszköz között.
 - A lobby férőhelyszámának tranzakciós kezelése, hogy párhuzamos csatlakozáskor se léphessék túl a 6 fős limitet.
+- A várakozó szobából a vendég ténylegesen kiléphet, a házigazda pedig bezárhatja a szobát; a férőhelyszám tranzakcióban frissül.
 - A tényleges játékmenet-szinkronizálás, privát befolyáslapok és host által vezérelt akciófeldolgozás még fejlesztendő; a lobby nem jelenti azt, hogy az online parti már játszható.
 
 ### Firebase beállítás
