@@ -53,6 +53,29 @@ export function exchangeCards(deck, influence) {
   return { options: [...current, ...drawn], keepCount: current.length };
 }
 
+
+/**
+ * Finalize an Ambassador exchange without losing or duplicating cards.
+ * selectedIndexes must contain exactly one distinct index per living influence.
+ */
+export function finalizeExchange(deck, options, selectedIndexes, keepCount, random = Math.random) {
+  if (!Array.isArray(deck) || !Array.isArray(options) || !Array.isArray(selectedIndexes)) {
+    throw new TypeError("A csere lezárásához tömbök szükségesek.");
+  }
+  if (deck.some(card => !ROLE_IDS.includes(card)) || options.some(card => !ROLE_IDS.includes(card))) {
+    throw new TypeError("A csere ismeretlen szerepkártyát tartalmaz.");
+  }
+  if (!Number.isInteger(keepCount) || keepCount < 1 || keepCount > 2 || keepCount > options.length ||
+      selectedIndexes.length !== keepCount ||
+      selectedIndexes.some(index => !Number.isInteger(index) || index < 0 || index >= options.length) ||
+      new Set(selectedIndexes).size !== selectedIndexes.length) {
+    throw new RangeError("Pontosan a megadott számú, különböző cserekártyát kell kiválasztani.");
+  }
+  const kept = selectedIndexes.map(index => options[index]);
+  const returned = options.filter((_, index) => !selectedIndexes.includes(index));
+  return { deck: shuffle([...deck, ...returned], random), influence: kept };
+}
+
 export function mustCoup(coins) { return coins >= 10; }
 export function canAssassinate(coins) { return coins >= 3; }
 export function canCoup(coins) { return coins >= 7; }
