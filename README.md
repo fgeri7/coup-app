@@ -10,7 +10,8 @@ Magyar nyelvű, mobilra optimalizált, telepíthető PWA a Coup társasjátékho
 - Alap akciók: jövedelem, külföldi segély, adószedés, lopás, csere, merénylet, puccs.
 - Szerepállítások és kihívások; a blokkolást bármelyik életben lévő ellenfél megkérdőjelezheti, emberi és AI-játékosokkal vegyes partiban is.
 - PWA manifest és offline cache; Androidon Chrome-ból telepíthető.
-- Külön tesztelhető játékmag-modul a pakli, osztás, csere és érmeküszöbök kezelésére.
+- Külön tesztelhető játékmag-modul a pakli, osztás, csere, érmeküszöbök és AI-lapválasztás kezelésére.
+- Szigorú bemenetellenőrzés a pakli, a csere és a játékosnevek kezelésénél; a tesztek a hibás adatokra és a lapok megőrzésére is kiterjednek.
 
 ## Indítás
 A repository GitHub Pages szolgáltatásával publikálható:
@@ -37,8 +38,8 @@ Ez egy első játszható prototípus, nem hivatalos Coup-termék. Az akciók és
 
 ## Fejlesztői ellenőrzés
 - JavaScript szintaxis: `node --check --input-type=module < app.js`
-- Automatizált szabálytesztek: `node --test game-core.test.mjs` (pakli, osztás, csere, akcióküszöbök, blokkolási jogosultságok és AI-lapválasztás).
-- A GitHub Actions build a szintaxisellenőrzést és a szabályteszteket is futtatja.
+- Automatizált szabálytesztek: `node --test game-core.test.mjs` (pakli, osztás, csere, akcióküszöbök, blokkolási jogosultságok, AI-lapválasztás, hibás bemenetek és lapmegőrzés).
+- A GitHub Actions a szintaxisellenőrzést, a szabályteszteket és a manifest ellenőrzését külön tesztfeladatban futtatja; a Pages publikálás ettől elkülönül.
 - A helyi játék körszámlálója csak a játékosok teljes sorrendjének körbejárásakor lép a következő körre; az AI-only blokkolási helyzetek automatikusan rendeződnek.
 - A böngészős játékmenet és a többeszközös online mód valós készülékes tesztelése még szükséges.
 - A GitHub Actions jelenleg a szintaxis- és szabályteszteket lefuttatja, de a Pages deploy lépéshez a GitHub repository Settings → Pages részen engedélyezni kell a GitHub Actions publikálást.
