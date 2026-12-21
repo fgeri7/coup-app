@@ -71,7 +71,7 @@ function advanceOnlineTurn(next, actorUid) {
 export function beginOnlineBlock(state, blockerUid, role) {
   validateOnlineState(state);
   assert(state.status === "playing" && isRecord(state.pending) &&
-    state.pending.phase === "responses" && ["aid", "steal", "assassinate"].includes(state.pending.action) &&
+    state.pending.phase === "responses" && state.pending.action === "aid" && state.pending.claim === null &&
     isUid(blockerUid) && blockerUid !== state.pending.actorUid &&
     state.players.some(player => player.uid === blockerUid && !player.eliminated),
   "Most nem indítható blokkolás.");
