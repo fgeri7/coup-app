@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, stolenCoins, legalAction } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, stolenCoins, legalAction, canBlock, actionGain, actionClaim } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -76,4 +76,28 @@ test("action legality enforces assassination, coup and mandatory coup thresholds
   assert.equal(legalAction("coup", 7), true);
   assert.equal(legalAction("tax", 10), false);
   assert.equal(legalAction("coup", 10), true);
+});
+
+
+test("blocking permissions follow the official action and target rules", () => {
+  assert.equal(canBlock("aid", "duke"), true);
+  assert.equal(canBlock("aid", "captain"), false);
+  assert.equal(canBlock("steal", "captain"), true);
+  assert.equal(canBlock("steal", "ambassador"), true);
+  assert.equal(canBlock("steal", "contessa"), false);
+  assert.equal(canBlock("assassinate", "contessa", true), true);
+  assert.equal(canBlock("assassinate", "contessa", false), false);
+  assert.equal(canBlock("coup", "contessa", true), false);
+});
+
+test("role claims and coin rewards are mapped to the correct actions", () => {
+  assert.equal(actionClaim("tax"), "duke");
+  assert.equal(actionClaim("steal"), "captain");
+  assert.equal(actionClaim("exchange"), "ambassador");
+  assert.equal(actionClaim("assassinate"), "assassin");
+  assert.equal(actionClaim("income"), null);
+  assert.equal(actionGain("income"), 1);
+  assert.equal(actionGain("aid"), 2);
+  assert.equal(actionGain("tax"), 3);
+  assert.equal(actionGain("unknown"), null);
 });
