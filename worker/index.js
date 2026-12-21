@@ -1,7 +1,7 @@
 import { createDeck, deal } from "./game-core.mjs";
 import {
   createOnlineState, publicOnlineState, privateOnlineHand,
-  beginOnlineAction, beginOnlineBlock, beginOnlineExchange, resolveUncontestedOnlineAction, resolveOnlineClaimChallenge,
+  beginOnlineAction, beginOnlineBlock, resolveUncontestedOnlineAction, resolveOnlineClaimChallenge,
   resolveOnlineBlockChallenge, resolveOnlineUnchallengedAction,
   resolveOnlineUnchallengedBlock, resolveOnlineUnblockedAction, resolveOnlineTargetInfluenceLoss,
   beginOnlineExchange, finalizeOnlineExchange, validateOnlineReactionIntent,
@@ -105,7 +105,7 @@ export class CoupRoom {
       responseQueue: this.data.game?.pending ? onlineResponseOrder(this.data.game, this.data.responded) : [],
       exchangeOptions: this.data.exchangeOptions?.uid === uid ? this.data.exchangeOptions.cards : null });
   }
-  start(uid) {
+  async start(uid) {
     if (uid !== this.data.hostUid) return fail("Csak a házigazda indíthatja el.", 403);
     if (this.data.status !== "waiting" || this.data.players.length < 2) return fail("Legalább két játékos szükséges.");
     const deck = createDeck(random);
@@ -171,16 +171,16 @@ export class CoupRoom {
           this.data.responded = [];
         }
       }
-      this.data.updatedAt = Date.now(); this.save();
+      this.data.updatedAt = Date.now(); await this.save();
       return this.snapshot(uid);
     } catch (error) { return fail(error.message); }
   }
-  leave(uid) {
+  async leave(uid) {
     if (!this.member(uid)) return fail("Nem vagy tagja a szobának.", 403);
     if (this.data.status === "playing") return fail("A parti közben a kilépés nem engedélyezett.");
     this.data.players = this.data.players.filter(p => p.uid !== uid).map((p, i) => ({ ...p, seat: i }));
     if (!this.data.players.length) { this.data = null; await this.ctx.storage.delete("room"); }
-    else if (uid === this.data.hostUid) { this.data = null; this.ctx.storage.delete("room"); }
+    else if (uid === this.data.hostUid) { this.data = null; await this.ctx.storage.delete("room"); }
     else await this.save();
     return json({ ok: true });
   }
