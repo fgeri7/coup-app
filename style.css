@@ -109,3 +109,10 @@ dialog .close{cursor:pointer;line-height:1}
 
 /* Pass-and-play privacy handoff: keep private cards covered until the next player confirms. */
 .reveal-turn{display:block;width:100%;margin:16px 0 4px;min-height:54px;font-size:1rem;box-shadow:0 8px 26px #e8bd6520}
+
+
+/* End-of-game presentation and clear replay path. */
+.end-actions{display:grid;justify-items:center;gap:10px;margin:22px auto 4px;max-width:360px;text-align:center}
+.end-crown{display:grid;place-items:center;width:76px;height:76px;border:1px solid #d9b66d88;border-radius:50%;background:radial-gradient(circle at 50% 35%,#4a402b,#18212b 72%);box-shadow:0 0 34px #e8bd6520;color:var(--gold-bright);font:3rem/1 Georgia,serif}
+.end-caption{margin:0 0 8px;color:#c2cbd5}
+.end-actions button{width:100%;min-height:50px}
