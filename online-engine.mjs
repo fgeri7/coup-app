@@ -119,6 +119,44 @@ export function createOnlineState(players, deck, hands, hostUid, gameId) {
   };
 }
 
+
+/**
+ * Apply one influence loss without exposing any private card to the public
+ * state. The caller must be the trusted host-side reducer and persist both
+ * returned documents atomically.
+ */
+export function loseOnlineInfluence(state, handsByUid, uid, cardIndex) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(handsByUid) && isUid(uid),
+    "Érvénytelen online befolyásvesztési kérés.");
+  const player = state.players.find(item => item.uid === uid);
+  assert(player && !player.eliminated, "A játékos már kiesett vagy nem létezik.");
+  const hand = handsByUid[uid];
+  assert(Array.isArray(hand) && hand.length === 2 &&
+    hand.every(card => card === null || ROLE_IDS.includes(card)) &&
+    hand.filter(Boolean).length === player.influenceCount,
+  "A privát kéz és a nyilvános befolyásszám nincs szinkronban.");
+  assert(Number.isInteger(cardIndex) && cardIndex >= 0 && cardIndex < hand.length &&
+    hand[cardIndex] !== null, "A kiválasztott befolyáslap már nem aktív.");
+  const nextHands = structuredClone(handsByUid);
+  nextHands[uid][cardIndex] = null;
+  const next = structuredClone(state);
+  const nextPlayer = next.players.find(item => item.uid === uid);
+  nextPlayer.influenceCount -= 1;
+  nextPlayer.eliminated = nextPlayer.influenceCount === 0;
+  const survivors = next.players.filter(item => !item.eliminated);
+  if (survivors.length === 1) {
+    next.status = "finished";
+    next.turnUid = null;
+    next.winnerUid = survivors[0].uid;
+    next.pending = null;
+  }
+  next.revision += 1;
+  if (next.pending) next.pending.revision = next.revision;
+  validateOnlineState(next);
+  return { state: next, handsByUid: nextHands };
+}
+
 /** Return only public information; never include hands or deck contents. */
 export function publicOnlineState(state) {
   validateOnlineState(state);
