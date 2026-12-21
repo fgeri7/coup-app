@@ -176,6 +176,7 @@ export class CoupRoom {
           this.data.responded = [];
         }
       }
+      if (this.data.game.status === "finished") this.data.status = "finished";
       this.data.updatedAt = Date.now(); await this.save();
       if (this.data.game.status === "finished") await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
       else if (this.data.game.pending) await this.ctx.storage.setAlarm(Date.now() + 45000);
@@ -242,6 +243,7 @@ export class CoupRoom {
           this.data.responded = [];
         }
       }
+      if (this.data.game.status === "finished") this.data.status = "finished";
       this.data.updatedAt = Date.now();
       await this.save();
       if (this.data.game.status === "finished") await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
