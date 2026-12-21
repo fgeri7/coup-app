@@ -252,3 +252,16 @@ test("finalizeExchange keeps the exact hand size and conserves every card", () =
   assert.throws(() => finalizeExchange(deck, options, [8, 1], 2), RangeError);
   assert.deepEqual(deck, ["duke", "assassin"]);
 });
+
+test("AI exchange requires one or two distinct cards to keep", () => {
+  assert.throws(() => chooseExchange(["duke"], 0), RangeError);
+  assert.throws(() => chooseExchange(["duke", "captain", "contessa"], 3), RangeError);
+  assert.throws(() => chooseExchange(["duke"], 2), RangeError);
+  assert.deepEqual(chooseExchange(["duke", "captain"], 1, 2, () => 0.5).length, 1);
+});
+
+test("coin transfers reject fractional and unsafe integer states", () => {
+  assert.throws(() => stolenCoins(1.5), RangeError);
+  assert.throws(() => stolenCoins(Number.MAX_SAFE_INTEGER + 1), RangeError);
+  assert.throws(() => stolenCoins(2, 1.5), RangeError);
+});
