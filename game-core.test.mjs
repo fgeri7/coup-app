@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, stolenCoins, legalAction } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -54,4 +54,26 @@ test("turn rotation reports no living players and rejects invalid indexes", () =
   assert.equal(nextAliveIndex([{ influence: [null, null] }], 0), -1);
   assert.throws(() => nextAliveIndex([], 0), RangeError);
   assert.throws(() => nextAliveIndex([{ influence: ["duke"] }], 1), RangeError);
+});
+
+
+test("challenge outcome correctly assigns the lost influence", () => {
+  assert.equal(challengeOutcome(true), "challenger-loses");
+  assert.equal(challengeOutcome(false), "claimant-loses");
+});
+
+test("steal transfers at most two available coins", () => {
+  assert.equal(stolenCoins(5), 2);
+  assert.equal(stolenCoins(1), 1);
+  assert.equal(stolenCoins(0), 0);
+  assert.throws(() => stolenCoins(-1), RangeError);
+});
+
+test("action legality enforces assassination, coup and mandatory coup thresholds", () => {
+  assert.equal(legalAction("assassinate", 2), false);
+  assert.equal(legalAction("assassinate", 3), true);
+  assert.equal(legalAction("coup", 6), false);
+  assert.equal(legalAction("coup", 7), true);
+  assert.equal(legalAction("tax", 10), false);
+  assert.equal(legalAction("coup", 10), true);
 });
