@@ -239,7 +239,8 @@ async function startOnlineGame(roomCode, hostUid, players) {
       const room = await transaction.get(roomRef);
       if (!room.exists() || room.data().hostUid !== hostUid || room.data().status !== "waiting") throw new Error("A szoba már nem indítható.");
       transaction.update(roomRef, { status: "playing", gameId });
-      transaction.set(doc(db, "coupRooms", roomCode, "games", gameId), { public: publicOnlineState(state), deck, createdAt: serverTimestamp() });
+      transaction.set(doc(db, "coupRooms", roomCode, "games", gameId), { public: publicOnlineState(state), createdAt: serverTimestamp() });
+      transaction.set(doc(db, "coupRooms", roomCode, "hostState", hostUid), { gameId, deck });
       roster.forEach(player => transaction.set(doc(db, "coupRooms", roomCode, "hands", player.uid), { cards: privateOnlineHand(handsByUid, player.uid) }));
     });
   } catch (error) { alert("Nem sikerült elindítani a partit: " + (error.code || error.message)); if (button.isConnected) { button.disabled = false; button.textContent = "Parti indítása"; } }
