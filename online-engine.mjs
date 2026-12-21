@@ -134,6 +134,56 @@ export function resolveOnlineClaimChallenge(state, handsByUid, deck, challengerU
   return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "claim-failed" };
 }
 
+
+/**
+ * Resolve an action after its response window closes without a challenge or
+ * block. Exchange is deliberately left to a separate private selection step.
+ */
+export function resolveOnlineUnchallengedAction(state) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.phase === "responses", "Nincs lezárható online válaszablak.");
+  const pending = state.pending;
+  assert(pending.claim === null || pending.action === "aid",
+    "Az állított szerepet előbb ellenőrizni kell.");
+  const next = structuredClone(state);
+  const actor = next.players.find(player => player.uid === pending.actorUid);
+  if (pending.action === "aid") actor.coins += 2;
+  else if (pending.action === "exchange") {
+    next.pending = { ...pending, phase: "exchange" };
+    next.revision += 1;
+    next.pending.revision = next.revision;
+    validateOnlineState(next);
+    return next;
+  } else if (pending.action === "coup") {
+    next.pending = { ...pending, phase: "target-loss" };
+    next.revision += 1;
+    next.pending.revision = next.revision;
+    validateOnlineState(next);
+    return next;
+  } else {
+    throw new TypeError("Ehhez az akcióhoz külön szerepállítási vagy célpontreakció szükséges.");
+  }
+  advanceOnlineTurn(next, pending.actorUid);
+  validateOnlineState(next);
+  return next;
+}
+
+/** Complete a pending assassination or coup after the target selects a card. */
+export function resolveOnlineTargetInfluenceLoss(state, handsByUid, targetUid, cardIndex) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.phase === "target-loss" && state.pending.targetUid === targetUid,
+  "Ez a játékos jelenleg nem választhat befolyáslapot.");
+  const actorUid = state.pending.actorUid;
+  const lost = loseOnlineInfluence(state, handsByUid, targetUid, cardIndex);
+  if (lost.state.status === "finished") return lost;
+  const next = structuredClone(lost.state);
+  advanceOnlineTurn(next, actorUid);
+  validateOnlineState(next);
+  return { state: next, handsByUid: lost.handsByUid };
+}
+
 /** Complete only actions that have no claim, block or target-loss response. */
 export function resolveUncontestedOnlineAction(state) {
   validateOnlineState(state);
