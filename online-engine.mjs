@@ -139,7 +139,7 @@ export function resolveOnlineBlockChallenge(state, handsByUid, deck, challengerU
     actor.coins += amount;
     advanceOnlineTurn(next, pending.actorUid);
   } else {
-    next.pending = { ...next.pending, blockerUid: null, phase: "target-loss" };
+    next.pending = { ...next.pending, blockerUid: null, blockClaim: null, phase: "target-loss" };
     next.revision += 1;
     next.pending.revision = next.revision;
   }
