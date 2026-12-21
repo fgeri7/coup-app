@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -36,4 +36,22 @@ test("mandatory coup and action coin thresholds are correct", () => {
   assert.equal(canAssassinate(3), true);
   assert.equal(canCoup(6), false);
   assert.equal(canCoup(7), true);
+});
+
+
+test("turn rotation skips eliminated players and wraps to the next living player", () => {
+  const players = [
+    { influence: ["duke", null] },
+    { influence: [null, null] },
+    { influence: ["captain", null] },
+    { influence: [null, null] }
+  ];
+  assert.equal(nextAliveIndex(players, 0), 2);
+  assert.equal(nextAliveIndex(players, 2), 0);
+});
+
+test("turn rotation reports no living players and rejects invalid indexes", () => {
+  assert.equal(nextAliveIndex([{ influence: [null, null] }], 0), -1);
+  assert.throws(() => nextAliveIndex([], 0), RangeError);
+  assert.throws(() => nextAliveIndex([{ influence: ["duke"] }], 1), RangeError);
 });
