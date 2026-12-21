@@ -665,14 +665,17 @@ export function validateOnlineReactionIntent(intent, state, actorUid) {
     "A válaszadó már nem aktív játékos.");
   const pending = state.pending;
   const eligible = onlineResponseOrder(state, []);
+  const allowedKeys = keys => Object.keys(intent).every(key => keys.includes(key)) &&
+    keys.every(key => Object.hasOwn(intent, key));
+  const common = ["protocol", "gameId", "actorUid", "baseRevision"];
   if (pending.phase === "target-loss") {
-    assert(actorUid === pending.targetUid && intent.kind === "lose" &&
+    assert(allowedKeys([...common, "kind", "cardIndex"]) && actorUid === pending.targetUid && intent.kind === "lose" &&
       Number.isInteger(intent.cardIndex) && intent.cardIndex >= 0 && intent.cardIndex < 2,
     "A célpontnak egy saját, aktív lapot kell kiválasztania.");
     return true;
   }
   if (pending.phase === "exchange-select") {
-    assert(actorUid === pending.actorUid && intent.kind === "exchange" &&
+    assert(allowedKeys([...common, "kind", "selectedIndexes"]) && actorUid === pending.actorUid && intent.kind === "exchange" &&
       Array.isArray(intent.selectedIndexes) &&
       intent.selectedIndexes.every(index => Number.isInteger(index) && index >= 0 && index < 4) &&
       new Set(intent.selectedIndexes).size === intent.selectedIndexes.length,
@@ -681,19 +684,20 @@ export function validateOnlineReactionIntent(intent, state, actorUid) {
   }
   assert(eligible.includes(actorUid), "Ez a játékos ebben a válaszablakban nem reagálhat.");
   if (intent.kind === "pass") {
-    assert(Object.keys(intent).every(key => ["protocol", "gameId", "actorUid", "baseRevision", "kind"].includes(key)),
-      "A passz válasz nem tartalmazhat további adatot.");
+    assert(allowedKeys([...common, "kind"]), "A passz válasz nem tartalmazhat további adatot.");
     return true;
   }
   if (intent.kind === "challenge" || intent.kind === "challenge-block") {
-    assert(pending.phase === (intent.kind === "challenge" ? "responses" : "block-challenge") &&
+    assert(allowedKeys([...common, "kind", "cardIndex"]) &&
+      pending.phase === (intent.kind === "challenge" ? "responses" : "block-challenge") &&
       Number.isInteger(intent.cardIndex) && intent.cardIndex >= 0 && intent.cardIndex < 2,
     "Ebben a fázisban nem lehet ilyen kihívást indítani.");
     return true;
   }
   if (intent.kind === "block") {
-    assert((pending.phase === "responses" && pending.action === "aid") ||
-      (pending.phase === "block-response" && ["steal", "assassinate"].includes(pending.action) && actorUid === pending.targetUid),
+    assert(allowedKeys([...common, "kind", "role"]) &&
+      ((pending.phase === "responses" && pending.action === "aid") ||
+      (pending.phase === "block-response" && ["steal", "assassinate"].includes(pending.action) && actorUid === pending.targetUid)),
     "Ebben a fázisban nem lehet blokkolni.");
     assert(["duke", "captain", "ambassador", "contessa"].includes(intent.role),
       "Érvénytelen blokkolási szerep.");
