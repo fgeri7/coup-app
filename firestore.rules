@@ -11,7 +11,7 @@ service cloud.firestore {
 
     match /coupRooms/{roomId} {
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['hostUid', 'status', 'createdAt', 'maxPlayers'])
+        && request.resource.data.keys().hasOnly(['hostUid', 'status', 'createdAt', 'maxPlayers', 'playerCount'])
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.status == 'waiting'
         && request.resource.data.maxPlayers == 6
