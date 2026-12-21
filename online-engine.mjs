@@ -530,6 +530,44 @@ export function validateOnlineState(state) {
     Number.isSafeInteger(state.pending.revision) && state.pending.revision === state.revision &&
     state.pending.actorUid === state.turnUid && state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
     "Érvénytelen függőben lévő online akció.");
+  if (state.pending) {
+    const pending = state.pending;
+    const expectedClaim = ACTION_CLAIMS[pending.action] || null;
+    const needsTarget = ["steal", "assassinate", "coup"].includes(pending.action);
+    const target = pending.targetUid === null ? null : state.players.find(player => player.uid === pending.targetUid);
+    assert(pending.claim === expectedClaim,
+      "A függőben lévő akció szerepállítása nem egyezik az akció szabályával.");
+    assert(needsTarget
+      ? Boolean(target && !target.eliminated && target.uid !== pending.actorUid)
+      : pending.targetUid === null,
+    "A függőben lévő akció célpontja nem szabályos.");
+    const phaseAllowed = {
+      income: ["resolve"],
+      aid: ["responses", "block-challenge"],
+      tax: ["responses"],
+      steal: ["responses", "block-response", "block-challenge"],
+      exchange: ["responses", "exchange", "exchange-select"],
+      assassinate: ["responses", "block-response", "block-challenge", "target-loss"],
+      coup: ["target-loss"]
+    };
+    assert(phaseAllowed[pending.action].includes(pending.phase),
+      "A függőben lévő akció fázisa nem egyezik az akció szabályával.");
+    if (pending.phase === "block-challenge") {
+      const blocker = state.players.find(player => player.uid === pending.blockerUid);
+      assert(Boolean(blocker && !blocker.eliminated && blocker.uid !== pending.actorUid) &&
+        ROLE_IDS.includes(pending.blockClaim) &&
+        canBlock(pending.action, pending.blockClaim, blocker.uid === pending.targetUid),
+      "A blokkolási kihívás szereplője vagy állított szerepe érvénytelen.");
+    } else {
+      assert(pending.blockerUid == null && pending.blockClaim == null,
+        "Blokkolási adatok csak aktív blokkolási kihívásban szerepelhetnek.");
+    }
+    if (pending.phase === "target-loss") {
+      assert(target && !target.eliminated &&
+        ["assassinate", "coup"].includes(pending.action),
+      "A célpont befolyásvesztési fázisa érvénytelen.");
+    }
+  }
   return true;
 }
 
