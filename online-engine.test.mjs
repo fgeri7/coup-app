@@ -419,8 +419,8 @@ test("truthful online steal claim opens a target-only block window; a false bloc
   }, roster[0].uid);
   const handsByUid = {
     [roster[0].uid]: ["captain", "duke"],
-    [roster[1].uid]: ["assassin", "ambassador"],
-    [roster[2].uid]: ["contessa", "duke"]
+    [roster[1].uid]: ["assassin", "contessa"],
+    [roster[2].uid]: ["ambassador", "duke"]
   };
   const claimed = resolveOnlineClaimChallenge(pending, handsByUid, allCards.slice(6), roster[2].uid, 0, () => 0.3);
   assert.equal(claimed.state.pending.phase, "block-response");
