@@ -1,4 +1,4 @@
-import { ROLE_IDS, validPlayerNames, legalAction, actionCost, replaceInfluence, exchangeCards, finalizeExchange, actionGain, stolenCoins } from "./game-core.mjs";
+import { ROLE_IDS, validPlayerNames, legalAction, actionCost, replaceInfluence, exchangeCards, finalizeExchange, actionGain, stolenCoins, canBlock } from "./game-core.mjs";
 
 export const ONLINE_PROTOCOL_VERSION = 1;
 export const ONLINE_MAX_PLAYERS = 6;
@@ -66,6 +66,86 @@ function advanceOnlineTurn(next, actorUid) {
  * is accepted from a client. Return public state, private hands and deck
  * together so the host can persist them atomically.
  */
+
+/** Open a legal block claim against foreign aid, theft or assassination. */
+export function beginOnlineBlock(state, blockerUid, role) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.phase === "responses" && ["aid", "steal", "assassinate"].includes(state.pending.action) &&
+    isUid(blockerUid) && blockerUid !== state.pending.actorUid &&
+    state.players.some(player => player.uid === blockerUid && !player.eliminated),
+  "Most nem indítható blokkolás.");
+  const pending = state.pending;
+  assert(canBlock(pending.action, role, blockerUid === pending.targetUid),
+    "Ez a játékos ezzel a szereppel nem blokkolhatja az akciót.");
+  const next = structuredClone(state);
+  next.pending = { ...pending, blockerUid, claim: role, phase: "block-challenge" };
+  next.revision += 1;
+  next.pending.revision = next.revision;
+  validateOnlineState(next);
+  return next;
+}
+
+/** Resolve a challenge against a block using the host's private hands. */
+export function resolveOnlineBlockChallenge(state, handsByUid, deck, challengerUid, cardIndex, random = Math.random) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.phase === "block-challenge" && isUid(state.pending.blockerUid),
+  "Nincs megkérdőjelezhető blokkolás.");
+  assert(Array.isArray(deck) && deck.every(role => ROLE_IDS.includes(role)), "Érvénytelen online pakli.");
+  const pending = state.pending;
+  assert(challengerUid !== pending.blockerUid &&
+    state.players.some(player => player.uid === challengerUid && !player.eliminated),
+  "A blokkolást kihívó játékos nem megfelelő.");
+  const hand = handsByUid?.[challengerUid];
+  const challenger = state.players.find(player => player.uid === challengerUid);
+  const blockerHand = handsByUid?.[pending.blockerUid];
+  const blocker = state.players.find(player => player.uid === pending.blockerUid);
+  assert(Array.isArray(hand) && hand.length === 2 && hand.filter(Boolean).length === challenger.influenceCount &&
+    Number.isInteger(cardIndex) && cardIndex >= 0 && cardIndex < 2 && hand[cardIndex] !== null,
+  "A kihívó privát lapja érvénytelen.");
+  assert(Array.isArray(blockerHand) && blockerHand.length === 2 &&
+    blockerHand.filter(Boolean).length === blocker.influenceCount,
+  "A blokkoló privát keze érvénytelen.");
+  let nextHands = structuredClone(handsByUid);
+  let nextDeck = [...deck];
+  const blockerIndex = blockerHand.findIndex(role => role === pending.claim);
+  if (blockerIndex >= 0) {
+    const replaced = replaceInfluence(nextDeck, blockerHand, blockerIndex, random);
+    nextDeck = replaced.deck;
+    nextHands[pending.blockerUid] = replaced.influence;
+    const lost = loseOnlineInfluence(state, nextHands, challengerUid, cardIndex);
+    nextHands = lost.handsByUid;
+    if (lost.state.status === "finished") return { state: lost.state, handsByUid: nextHands, deck: nextDeck, outcome: "block-upheld" };
+    const next = structuredClone(lost.state);
+    advanceOnlineTurn(next, pending.actorUid);
+    validateOnlineState(next);
+    return { state: next, handsByUid: nextHands, deck: nextDeck, outcome: "block-upheld" };
+  }
+  const lost = loseOnlineInfluence(state, nextHands, pending.blockerUid,
+    blockerHand.findIndex(role => role !== null));
+  nextHands = lost.handsByUid;
+  if (lost.state.status === "finished") return { state: lost.state, handsByUid: nextHands, deck: nextDeck, outcome: "block-failed" };
+  const next = structuredClone(lost.state);
+  const actor = next.players.find(player => player.uid === pending.actorUid);
+  if (pending.action === "aid") {
+    actor.coins += 2;
+    advanceOnlineTurn(next, pending.actorUid);
+  } else if (pending.action === "steal") {
+    const target = next.players.find(player => player.uid === pending.targetUid);
+    const amount = stolenCoins(target.coins, 2);
+    target.coins -= amount;
+    actor.coins += amount;
+    advanceOnlineTurn(next, pending.actorUid);
+  } else {
+    next.pending = { ...next.pending, blockerUid: null, phase: "target-loss" };
+    next.revision += 1;
+    next.pending.revision = next.revision;
+  }
+  validateOnlineState(next);
+  return { state: next, handsByUid: nextHands, deck: nextDeck, outcome: "block-failed" };
+}
+
 export function resolveOnlineClaimChallenge(state, handsByUid, deck, challengerUid, cardIndex, random = Math.random) {
   validateOnlineState(state);
   assert(state.status === "playing" && isRecord(state.pending) &&
@@ -400,13 +480,13 @@ export function validateOnlineState(state) {
     : state.winnerUid === null && state.players.filter(player => !player.eliminated).length >= 2 && state.players.some(player => player.uid === state.turnUid && !player.eliminated),
   "Ellentmondásos online játéklezárás vagy körjelölés.");
   assert(state.pending === null || (isRecord(state.pending) &&
-    Object.keys(state.pending).every(key => ["actionId", "action", "actorUid", "targetUid", "claim", "phase", "revision"].includes(key)) &&
+    Object.keys(state.pending).every(key => ["actionId", "action", "actorUid", "targetUid", "claim", "blockerUid", "phase", "revision"].includes(key)) &&
     typeof state.pending.actionId === "string" &&
     ["income", "aid", "tax", "steal", "exchange", "assassinate", "coup"].includes(state.pending.action) &&
     isUid(state.pending.actorUid) &&
     (state.pending.targetUid === null || isUid(state.pending.targetUid)) &&
-    (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&
-    ["resolve", "responses", "exchange", "exchange-select", "target-loss"].includes(state.pending.phase) &&
+    (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&\n    (state.pending.blockerUid === undefined || state.pending.blockerUid === null || isUid(state.pending.blockerUid)) &&
+    ["resolve", "responses", "block-challenge", "exchange", "exchange-select", "target-loss"].includes(state.pending.phase) &&
     Number.isSafeInteger(state.pending.revision) && state.pending.revision === state.revision &&
     state.pending.actorUid === state.turnUid && state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
     "Érvénytelen függőben lévő online akció.");
