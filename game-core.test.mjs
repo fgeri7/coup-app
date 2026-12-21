@@ -177,3 +177,23 @@ test("AI influence loss rejects invalid role and coin values", () => {
   assert.throws(() => chooseInfluenceToLose(["unknown"]), RangeError);
   assert.throws(() => chooseInfluenceToLose(["duke"], -1), RangeError);
 });
+
+
+test("player-name validation rejects invalid length configuration", () => {
+  assert.equal(validPlayerNames(["Anna", "Bence"], 0), false);
+  assert.equal(validPlayerNames(["Anna", "Bence"], -1), false);
+  assert.equal(validPlayerNames(["Anna", "Bence"], 2.5), false);
+  assert.equal(validPlayerNames(["Anna", "Bence"], 4), true);
+});
+
+test("exchange conserves every card across the hand and deck", () => {
+  const deck = ["duke", "assassin", "captain", "contessa"];
+  const hand = ["ambassador", "duke"];
+  const before = [...deck, ...hand].sort();
+  const result = exchangeCards(deck, hand);
+  const kept = [result.options[0], result.options[2]];
+  const returned = result.options.filter((_, index) => ![0, 2].includes(index));
+  const after = [...deck, ...kept, ...returned].sort();
+  assert.deepEqual(after, before);
+  assert.equal(kept.length, hand.length);
+});
