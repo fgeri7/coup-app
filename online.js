@@ -22,7 +22,7 @@ const actions = [
   ["assassinate","Merénylet","3 érme · Bérgyilkos állítás"],
   ["coup","Puccs","7 érme · nem blokkolható"]
 ];
-let roomCode = null, user = null, snapshot = null, pollHandle = null, busy = false, session = 0, choosing = false;
+let roomCode = null, user = null, snapshot = null, pollHandle = null, reconnectHandle = null, liveSocket = null, busy = false, session = 0, choosing = false;
 let apiBase = localStorage.getItem("coupWorkerUrl") || "";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
@@ -32,7 +32,7 @@ function show(html) {
   if (!$("#modal").open) $("#modal").showModal();
 }
 function close() { if ($("#modal").open) $("#modal").close(); }
-function stopPolling() { session++; if (pollHandle) clearTimeout(pollHandle); pollHandle = null; }
+function stopPolling() { session++; if (pollHandle) clearTimeout(pollHandle); if (reconnectHandle) clearTimeout(reconnectHandle); pollHandle = null; reconnectHandle = null; if (liveSocket) { liveSocket.onclose = null; liveSocket.close(); } liveSocket = null; }
 function endpoint(path) { return apiBase.replace(/\/$/, "") + "/" + roomCode + path; }
 async function ensureUser() {
   if (!auth.currentUser) await signInAnonymously(auth);
@@ -115,15 +115,52 @@ async function joinRoom() {
 async function watchRoom() {
   localStorage.setItem("coupLastRoom", roomCode);
   const current = ++session;
-  const refresh = async () => {
+  const fallbackPoll = async () => {
+    if (current !== session || !roomCode) return;
+    if (!liveSocket || liveSocket.readyState !== WebSocket.OPEN) {
+      try {
+        snapshot = await request("/state");
+        if (!choosing) render();
+      } catch (error) { if (current === session) statusError(error); return; }
+    }
+    pollHandle = setTimeout(fallbackPoll, 20000);
+  };
+  const connect = async () => {
     if (current !== session || !roomCode) return;
     try {
-      snapshot = await request("/state");
-      if (!choosing) render();
-    } catch (error) { if (current===session) statusError(error); return; }
-    pollHandle = setTimeout(refresh, 1200);
+      const token = await user.getIdToken();
+      const wsUrl = apiBase.replace(/^https:/, "wss:").replace(/^http:/, "ws:") + "/" + roomCode + "/ws";
+      const socket = new WebSocket(wsUrl);
+      liveSocket = socket;
+      socket.onopen = () => {
+        if (current !== session) return socket.close();
+        if (pollHandle) clearTimeout(pollHandle);
+        pollHandle = null;
+        socket.send(JSON.stringify({ type: "auth", token }));
+      };
+      socket.onmessage = event => {
+        if (current !== session) return;
+        try {
+          const message = JSON.parse(event.data);
+          if (message.error) throw new Error(message.error);
+          snapshot = message;
+          if (!choosing) render();
+        } catch (error) { if (current === session) statusError(error); }
+      };
+      socket.onclose = () => {
+        if (current !== session) return;
+        liveSocket = null;
+        if (!pollHandle) fallbackPoll();
+        if (!reconnectHandle) reconnectHandle = setTimeout(() => { reconnectHandle = null; connect(); }, 3000);
+      };
+      socket.onerror = () => socket.close();
+    } catch {
+      if (current === session && !pollHandle) fallbackPoll();
+      if (current === session && !reconnectHandle) reconnectHandle = setTimeout(() => { reconnectHandle = null; connect(); }, 5000);
+    }
   };
-  await refresh();
+  await fallbackPoll();
+  connect();
 }
 function playerCard(player, state, hand) {
   const active = player.uid === state?.turnUid;
