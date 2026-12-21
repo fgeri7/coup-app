@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, replaceInfluence, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames, canViewInfluence } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, finalizeExchange, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, replaceInfluence, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames, canViewInfluence } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -236,4 +236,19 @@ test("live local games reveal only the active human player's own influence", () 
   assert.equal(canViewInfluence(human, otherHuman), false);
   assert.equal(canViewInfluence(human, ai, true), true);
   assert.equal(canViewInfluence(null, human, true), true);
+});
+
+
+test("finalizeExchange keeps the exact hand size and conserves every card", () => {
+  const deck = ["duke", "assassin"];
+  const options = ["captain", "ambassador", "contessa", "duke"];
+  const before = [...deck, ...options].sort();
+  const result = finalizeExchange(deck, options, [1, 3], 2, () => 0.4);
+  assert.deepEqual(result.influence, ["ambassador", "duke"]);
+  assert.deepEqual([...result.deck, ...result.influence].sort(), before);
+  assert.equal(result.deck.length, 4);
+  assert.throws(() => finalizeExchange(deck, options, [1, 1], 2), RangeError);
+  assert.throws(() => finalizeExchange(deck, options, [1], 2), RangeError);
+  assert.throws(() => finalizeExchange(deck, options, [8, 1], 2), RangeError);
+  assert.deepEqual(deck, ["duke", "assassin"]);
 });
