@@ -631,6 +631,7 @@ test("reaction intents enforce phase, actor eligibility and narrow payloads", as
   assert.equal(validateOnlineReactionIntent({ ...base, kind: "block", role: "duke" }, action, players[1].uid), true);
   assert.equal(validateOnlineReactionIntent({ ...base, kind: "pass" }, action, players[1].uid), true);
   assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "block", role: "contessa" }, action, players[1].uid));
+  assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "block", role: "duke", coins: 999 }, action, players[1].uid));
   assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "pass", coins: 999 }, action, players[1].uid));
   assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "pass", baseRevision: action.revision - 1 }, action, players[1].uid));
 });
