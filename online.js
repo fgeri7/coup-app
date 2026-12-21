@@ -1,6 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, getDoc, onSnapshot, runTransaction, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { createDeck, deal } from "./game-core.mjs";
+import { createOnlineState, publicOnlineState, privateOnlineHand } from "./online-engine.mjs";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBX_qyGCvewxA6BioPDqsOp5jjQxBxnFZg",
@@ -18,6 +20,8 @@ const db = getFirestore(app);
 const $ = selector => document.querySelector(selector);
 let stopRoom = null;
 let stopPlayers = null;
+let stopGame = null;
+let stopHand = null;
 let sessionId = 0;
 let busy = false;
 
@@ -38,8 +42,12 @@ function cleanup() {
   sessionId++;
   stopRoom?.();
   stopPlayers?.();
+  stopGame?.();
+  stopHand?.();
   stopRoom = null;
   stopPlayers = null;
+  stopGame = null;
+  stopHand = null;
 }
 function setBusy(value) {
   busy = value;
@@ -179,8 +187,10 @@ function watchRoom(roomCode, uid) {
       <h3>Játékosok (${latestPlayers.length}/${maximum})</h3>
       <div class="lobby-players">${latestPlayers.map(player => `<div class="lobby-player">${escapeHtml(player.name)} ${player.host ? "· házigazda" : ""}</div>`).join("")}</div>
       <p class="muted">${latestRoom.status === "waiting" ? "Várakozás további játékosokra. A szoba másik eszközről is elérhető." : "A szoba állapota: " + escapeHtml(latestRoom.status)}</p>
+      ${isHost && latestPlayers.length >= 2 && latestRoom.status === "waiting" ? '<button class="primary" id="startOnline">Parti indítása</button>' : ""}
       <button class="secondary" id="leaveRoom">${isHost ? "Szoba bezárása" : "Kilépés a szobából"}</button>
-      <p class="muted">A valós idejű lobby működik. A teljes többeszközös játékmenet szinkronizálása még nincs bekapcsolva.</p>`);
+      <p class="muted">${latestRoom.status === "waiting" ? "A házigazda legalább két játékossal indíthatja a partit." : "A játék elindult."}</p>`);
+    $("#startOnline")?.addEventListener("click", () => startOnlineGame(roomCode, uid, latestPlayers));
     $("#copyCode").onclick = async () => {
       try {
         await navigator.clipboard.writeText(roomCode);
@@ -200,6 +210,7 @@ function watchRoom(roomCode, uid) {
       return;
     }
     latestRoom = snapshot.data();
+    if (latestRoom.status === "playing" && latestRoom.gameId) { watchOnlineGame(roomCode, uid, latestRoom.gameId); return; }
     renderLobby();
   }, error => handleListenerError(currentSession, "Kapcsolati hiba", error));
 
@@ -209,6 +220,46 @@ function watchRoom(roomCode, uid) {
       .sort((a, b) => Number(Boolean(b.host)) - Number(Boolean(a.host)) || String(a.name).localeCompare(String(b.name), "hu"));
     renderLobby();
   }, error => handleListenerError(currentSession, "Adatbázis-hiba", error));
+}
+
+async function startOnlineGame(roomCode, hostUid, players) {
+  const button = $("#startOnline");
+  if (!button || button.disabled) return;
+  if (players.length < 2 || players.length > 6) return alert("2–6 játékos szükséges.");
+  button.disabled = true; button.textContent = "Osztás…";
+  try {
+    const roomRef = doc(db, "coupRooms", roomCode);
+    const gameId = crypto.randomUUID();
+    const deck = createDeck();
+    const hands = deal(deck, players.length);
+    const roster = players.map(player => ({ uid: player.uid, name: safeName(player.name) }));
+    const handsByUid = Object.fromEntries(roster.map((player, index) => [player.uid, hands[index]]));
+    const state = createOnlineState(roster, deck, hands, hostUid, gameId);
+    await runTransaction(db, async transaction => {
+      const room = await transaction.get(roomRef);
+      if (!room.exists() || room.data().hostUid !== hostUid || room.data().status !== "waiting") throw new Error("A szoba már nem indítható.");
+      transaction.update(roomRef, { status: "playing", gameId });
+      transaction.set(doc(db, "coupRooms", roomCode, "games", gameId), { public: publicOnlineState(state), deck, createdAt: serverTimestamp() });
+      roster.forEach(player => transaction.set(doc(db, "coupRooms", roomCode, "hands", player.uid), { cards: privateOnlineHand(handsByUid, player.uid) }));
+    });
+  } catch (error) { alert("Nem sikerült elindítani a partit: " + (error.code || error.message)); if (button.isConnected) { button.disabled = false; button.textContent = "Parti indítása"; } }
+}
+
+function watchOnlineGame(roomCode, uid, gameId) {
+  if (stopGame) return;
+  const gameRef = doc(db, "coupRooms", roomCode, "games", gameId);
+  const handRef = doc(db, "coupRooms", roomCode, "hands", uid);
+  let state = null; let hand = null;
+  const render = () => {
+    if (!state || !hand) return;
+    const me = state.players.find(player => player.uid === uid);
+    if (!me) return;
+    const labels = { duke: "Herceg", assassin: "Bérgyilkos", captain: "Kapitány", ambassador: "Követ", contessa: "Grófnő" };
+    show("<div class=\"online-game\"><div class=\"tag\">COUP · ONLINE PARTI</div><h2>A hatalom játéka</h2><p class=\"muted\">Szoba: " + roomCode + " · " + state.turnNumber + ". kör</p><div class=\"lobby-players\">" + state.players.map(player => "<div class=\"lobby-player\"><b>" + escapeHtml(player.name) + "</b> · ◈ " + player.coins + " · " + player.influenceCount + " befolyás" + (player.eliminated ? " · kiesett" : "") + (player.uid === state.turnUid ? " · AKTÍV" : "") + "</div>").join("") + "</div><h3>A te befolyáslapjaid</h3><div class=\"role-guide\">" + hand.cards.map(card => card ? "<div class=\"role-guide-card\"><img src=\"./assets/roles/" + card + ".svg\" alt=\"\"><b>" + labels[card] + "</b></div>" : "<div class=\"role-guide-card\">Felfedett lap</div>").join("") + "</div><p class=\"muted\">" + (state.status === "finished" ? "A játék véget ért." : state.turnUid === uid ? "Te következel." : "Másik játékos köre – várakozás.") + "</p><button class=\"secondary\" id=\"onlineLeave\">Vissza a főmenübe</button></div>");
+    $("#onlineLeave").onclick = () => { cleanup(); close(); };
+  };
+  stopGame = onSnapshot(gameRef, snapshot => { if (!snapshot.exists()) return handleListenerError(sessionId, "Játékhiba", new Error("A játékállapot nem található.")); state = snapshot.data().public; render(); }, error => handleListenerError(sessionId, "Játék-kapcsolati hiba", error));
+  stopHand = onSnapshot(handRef, snapshot => { if (!snapshot.exists()) return handleListenerError(sessionId, "Privát lap hiba", new Error("A privát lapjaid nem találhatók.")); hand = snapshot.data(); render(); }, error => handleListenerError(sessionId, "Privát lap hiba", error));
 }
 
 async function leaveRoom(roomRef, roomCode, uid, isHost) {
