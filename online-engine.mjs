@@ -563,8 +563,7 @@ export function validateOnlineState(state) {
         "Blokkolási adatok csak aktív blokkolási kihívásban szerepelhetnek.");
     }
     if (pending.phase === "target-loss") {
-      assert(target && !target.eliminated &&
-        ["assassinate", "coup"].includes(pending.action),
+      assert(target && ["assassinate", "coup"].includes(pending.action),
       "A célpont befolyásvesztési fázisa érvénytelen.");
     }
   }
