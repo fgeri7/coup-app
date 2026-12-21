@@ -176,3 +176,12 @@ export function validPlayerNames(names, maxLength = 20) {
   return normalized.every(name => name.length > 0 && name.length <= maxLength)
     && new Set(normalized).size === normalized.length;
 }
+
+
+/**
+ * Local pass-and-play privacy: only the active human may see their own
+ * influence during a live game. AI hands stay hidden until the game ends.
+ */
+export function canViewInfluence(viewer, subject, gameOver = false) {
+  return Boolean(gameOver || (viewer && subject && viewer === subject && !subject.ai));
+}
