@@ -65,3 +65,40 @@ test("targeted online actions require a living opponent; untargeted actions reje
   assert.throws(() => validateOnlineIntent({ ...base, targetUid: players[0].uid }, initial, players[0].uid));
   assert.throws(() => validateOnlineIntent({ ...base, action: "income" }, initial, players[0].uid));
 });
+
+test("public online state rejects private fields, duplicate names and impossible winners", () => {
+  const initial = state();
+  assert.throws(() => validateOnlineState({ ...initial, privateHands: { [players[0].uid]: ["duke", "captain"] } }));
+  assert.throws(() => validateOnlineState({
+    ...initial,
+    players: initial.players.map(player => ({ ...player, name: "Anna" }))
+  }));
+  assert.throws(() => validateOnlineState({
+    ...initial,
+    status: "finished",
+    turnUid: null,
+    winnerUid: players[0].uid
+  }));
+  assert.throws(() => validateOnlineState({
+    ...initial,
+    players: initial.players.map(player => ({ ...player, secretRole: "duke" }))
+  }));
+});
+
+test("finished games require exactly one surviving winner", () => {
+  const initial = state();
+  const finished = {
+    ...initial,
+    status: "finished",
+    turnUid: null,
+    winnerUid: players[0].uid,
+    players: initial.players.map((player, index) => index === 1
+      ? { ...player, influenceCount: 0, eliminated: true }
+      : player)
+  };
+  assert.equal(validateOnlineState(finished), true);
+  assert.throws(() => validateOnlineState({
+    ...finished,
+    players: finished.players.map(player => ({ ...player, eliminated: false, influenceCount: 1 }))
+  }));
+});
