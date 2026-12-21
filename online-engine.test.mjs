@@ -561,7 +561,7 @@ test("false assassination block clears its resolved claim before target influenc
   assert.equal(failed.state.pending.blockClaim, null);
   assert.equal(validateOnlineState(failed.state), true);
   const finished = resolveOnlineTargetInfluenceLoss(
-    failed.state, failed.handsByUid, roster[1].uid, 0
+    failed.state, failed.handsByUid, roster[1].uid, 1
   );
   assert.equal(finished.state.players[1].influenceCount, 1);
   assert.equal(finished.state.pending, null);
