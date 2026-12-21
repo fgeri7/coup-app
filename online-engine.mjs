@@ -62,7 +62,8 @@ export function resolveUncontestedOnlineAction(state) {
   validateOnlineState(next);
   return next;
 }
-\nconst isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+
+const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const isUid = value => typeof value === "string" && value.length >= 1 && value.length <= 128;
 const isName = value => typeof value === "string" && value.trim() === value && value.length >= 1 && value.length <= 20;
 
