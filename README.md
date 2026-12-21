@@ -20,13 +20,14 @@ A repository GitHub Pages szolgáltatásával publikálható:
 - Firebase Anonymous Authentication és Firestore kapcsolat bekötve.
 - 6 jegyű szobakód létrehozása és csatlakozás.
 - Valós idejű lobby-játékoslista több eszköz között.
+- A lobby férőhelyszámának tranzakciós kezelése, hogy párhuzamos csatlakozáskor se léphessék túl a 6 fős limitet.
 - A tényleges játékmenet-szinkronizálás, privát befolyáslapok és host által vezérelt akciófeldolgozás még fejlesztendő; a lobby nem jelenti azt, hogy az online parti már játszható.
 
 ### Firebase beállítás
 1. Authentication → Sign-in method → Anonymous legyen engedélyezve.
 2. Hozz létre Cloud Firestore adatbázist.
 3. Authentication → Settings → Authorized domains részen add hozzá a `fgeri7.github.io` domaint, ha még nincs a listában.
-3. A repository gyökerében lévő `firestore.rules` tartalmát másold a Firebase Console → Firestore Database → Rules felületére, majd Publish.
+3. A repository gyökerében lévő `firestore.rules` tartalmát másold a Firebase Console → Firestore Database → Rules felületére, majd Publish. Ha a szabályfájl később módosul, a friss változatot is újra közzé kell tenni.
 4. A Firebase webes konfiguráció az `online.js` fájlban található. Ez kliensoldali konfiguráció, nem admin kulcs.
 
 ## Szabály-megjegyzések / korlátok
