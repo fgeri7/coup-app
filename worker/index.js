@@ -1,9 +1,9 @@
 import { createDeck, deal } from "./game-core.mjs";
 import {
   createOnlineState, publicOnlineState, privateOnlineHand,
-  beginOnlineAction, beginOnlineBlock, resolveOnlineClaimChallenge,
+  beginOnlineAction, beginOnlineBlock, beginOnlineExchange, resolveOnlineClaimChallenge,
   resolveOnlineBlockChallenge, resolveOnlineUnchallengedAction,
-  resolveOnlineUnchallengedBlock, resolveOnlineTargetInfluenceLoss,
+  resolveOnlineUnchallengedBlock, resolveOnlineUnblockedAction, resolveOnlineTargetInfluenceLoss,
   beginOnlineExchange, finalizeOnlineExchange, validateOnlineReactionIntent,
   onlineResponseOrder
 } from "./online-engine.mjs";
@@ -151,9 +151,19 @@ export class CoupRoom {
       } else {
         this.data.responded = [...new Set([...this.data.responded, uid])];
         if (onlineResponseOrder(state, this.data.responded).length === 0) {
-          this.data.game = pending.phase === "block-challenge"
-            ? resolveOnlineUnchallengedBlock(state)
-            : resolveOnlineUnchallengedAction(state);
+          if (pending.phase === "block-challenge") {
+            this.data.game = resolveOnlineUnchallengedBlock(state);
+          } else if (pending.phase === "block-response") {
+            this.data.game = resolveOnlineUnblockedAction(state);
+          } else {
+            this.data.game = resolveOnlineUnchallengedAction(state);
+            if (this.data.game.pending?.phase === "exchange") {
+              const exchange = beginOnlineExchange(this.data.game, this.data.hands, this.data.deck);
+              this.data.game = exchange.state;
+              this.data.deck = exchange.deck;
+              this.data.exchangeOptions = { uid: exchange.actorUid, cards: exchange.options };
+            }
+          }
           this.data.responded = [];
         }
       }
