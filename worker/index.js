@@ -126,6 +126,7 @@ export class CoupRoom {
       this.data.responded = [];
       if (this.data.game.pending.phase === "resolve") this.data.game = resolveUncontestedOnlineAction(this.data.game);
       this.data.updatedAt = Date.now(); await this.save();
+      if (this.data.game.pending) await this.ctx.storage.setAlarm(Date.now() + 45000);
       return this.snapshot(uid);
     } catch (error) { return fail(error.message); }
   }
@@ -176,6 +177,9 @@ export class CoupRoom {
         }
       }
       this.data.updatedAt = Date.now(); await this.save();
+      if (this.data.game.status === "finished") await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+      else if (this.data.game.pending) await this.ctx.storage.setAlarm(Date.now() + 45000);
+      else await this.ctx.storage.deleteAlarm();
       return this.snapshot(uid);
     } catch (error) { return fail(error.message); }
   }
@@ -189,11 +193,61 @@ export class CoupRoom {
     return json({ ok: true });
   }
   async alarm() {
-    await this.load();
-    if (this.data?.status === "waiting") {
-      this.data = null;
-      await this.ctx.storage.deleteAll();
-    }
+    await this.ctx.blockConcurrencyWhile(async () => {
+      await this.load();
+      if (this.data?.status === "waiting") {
+        this.data = null;
+        await this.ctx.storage.deleteAll();
+        return;
+      }
+      if (this.data?.status !== "playing" || !this.data.game?.pending) {
+        if (this.data?.status === "finished") await this.ctx.storage.deleteAll();
+        return;
+      }
+      const state = this.data.game;
+      const pending = state.pending;
+      if (pending.phase === "target-loss") {
+        const hand = this.data.hands[pending.targetUid];
+        const cardIndex = hand.findIndex(Boolean);
+        if (cardIndex >= 0) {
+          const result = resolveOnlineTargetInfluenceLoss(state, this.data.hands, pending.targetUid, cardIndex);
+          this.data.game = result.state;
+          this.data.hands = result.handsByUid;
+        }
+      } else if (pending.phase === "exchange-select") {
+        const count = state.players.find(player => player.uid === pending.actorUid).influenceCount;
+        const indexes = Array.from({ length: this.data.exchangeOptions.cards.length }, (_, i) => i)
+          .sort(() => random() - 0.5).slice(0, count);
+        const result = finalizeOnlineExchange(state, this.data.hands, this.data.deck,
+          this.data.exchangeOptions.cards, indexes, random);
+        this.data.game = result.state;
+        this.data.hands = result.handsByUid;
+        this.data.deck = result.deck;
+        this.data.exchangeOptions = null;
+      } else {
+        const queue = onlineResponseOrder(state, this.data.responded);
+        if (queue.length) this.data.responded.push(queue[0]);
+        if (onlineResponseOrder(state, this.data.responded).length === 0) {
+          if (pending.phase === "block-challenge") this.data.game = resolveOnlineUnchallengedBlock(state);
+          else if (pending.phase === "block-response") this.data.game = resolveOnlineUnblockedAction(state);
+          else {
+            this.data.game = resolveOnlineUnchallengedAction(state);
+            if (this.data.game.pending?.phase === "exchange") {
+              const exchange = beginOnlineExchange(this.data.game, this.data.hands, this.data.deck);
+              this.data.game = exchange.state;
+              this.data.deck = exchange.deck;
+              this.data.exchangeOptions = { uid: exchange.actorUid, cards: exchange.options };
+            }
+          }
+          this.data.responded = [];
+        }
+      }
+      this.data.updatedAt = Date.now();
+      await this.save();
+      if (this.data.game.status === "finished") await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+      else if (this.data.game.pending) await this.ctx.storage.setAlarm(Date.now() + 45000);
+      else await this.ctx.storage.deleteAlarm();
+    });
   }
 }
 
