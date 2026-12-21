@@ -70,7 +70,7 @@ export async function openOnlineLobby() {
     $("#createRoom").onclick = createRoom;
     $("#joinRoom").onclick = joinRoom;
     $("#roomCode").addEventListener("input", event => {
-      event.target.value = event.target.value.replace(/\\D/g, "").slice(0, 6);
+      event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
     });
   } catch (error) {
     show('<h2>Nem sikerült kapcsolódni</h2><p class="muted">' + escapeHtml(error.code || error.message) + '</p><button class="secondary" id="retry">Újrapróbálom</button>');
@@ -129,7 +129,7 @@ async function joinRoom() {
   const name = safeName($("#onlineName")?.value);
   const roomCode = ($("#roomCode")?.value || "").trim();
   if (!name) return alert("Add meg a játékosneved!");
-  if (!/^\\d{6}$/.test(roomCode)) return alert("A szobakód 6 számjegyből áll.");
+  if (!/^\d{6}$/.test(roomCode)) return alert("A szobakód 6 számjegyből áll.");
   setBusy(true);
   const status = $("#onlineStatus");
   if (status) status.textContent = "Csatlakozás…";
