@@ -27,9 +27,10 @@ jobs:
           node --check game-core.test.mjs
           node --check online-engine.mjs
           node --check worker/index.js
+          node --check worker/index.test.mjs
           node --check online-engine.test.mjs
       - name: Run Coup core tests
-        run: node --test game-core.test.mjs online-engine.test.mjs
+        run: node --test game-core.test.mjs online-engine.test.mjs worker/index.test.mjs
       - name: Validate manifest
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
   deploy:
