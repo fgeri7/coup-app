@@ -1,4 +1,4 @@
-const CACHE="coup-pwa-v27";
+const CACHE="coup-pwa-v28";
 const ASSETS=[
   "./",
   "./index.html",
