@@ -53,3 +53,23 @@ export function nextAliveIndex(players, currentIndex) {
   }
   return -1;
 }
+
+
+export function challengeOutcome(claimantHasRole) {
+  return claimantHasRole ? "challenger-loses" : "claimant-loses";
+}
+
+export function stolenCoins(targetCoins, limit = 2) {
+  if (!Number.isFinite(targetCoins) || targetCoins < 0 || !Number.isInteger(limit) || limit < 0) {
+    throw new RangeError("Érvénytelen érmeérték.");
+  }
+  return Math.min(Math.floor(targetCoins), limit);
+}
+
+export function legalAction(action, coins) {
+  if (!Number.isFinite(coins) || coins < 0) return false;
+  if (mustCoup(coins)) return action === "coup";
+  if (action === "coup") return canCoup(coins);
+  if (action === "assassinate") return canAssassinate(coins);
+  return ["income","aid","tax","steal","exchange"].includes(action);
+}
