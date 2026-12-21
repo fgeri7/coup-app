@@ -28,7 +28,8 @@ test("authoritative room lifecycle keeps private hands isolated and supports rej
   assert.equal(anna.status, "playing");
   assert.equal(anna.hand.length, 2);
   assert.equal(bence.hand.length, 2);
-  assert.notDeepEqual(anna.hand, bence.hand);
+  assert.deepEqual(anna.hand, room.data.hands["uid-anna"]);
+  assert.deepEqual(bence.hand, room.data.hands["uid-bence"]);
   assert.equal(Object.hasOwn(anna, "deck"), false);
   assert.equal(Object.hasOwn(anna, "hands"), false);
 });
@@ -60,7 +61,7 @@ test("reaction window resolves tax only after the eligible opponent passes", asy
   assert.equal(started.status, 200);
   game = room.data.game;
   assert.equal(game.players[0].coins, 2);
-  assert.deepEqual(room.snapshot("uid-bence").status, 200);
+  assert.equal(room.snapshot("uid-bence").status, 200);
   assert.deepEqual(room.data.responded, []);
   const passed = await room.respond("uid-bence", {
     protocol: 1, gameId: game.gameId, actorUid: "uid-bence",
