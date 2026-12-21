@@ -1,4 +1,4 @@
-import { ROLE_IDS, validPlayerNames, legalAction, actionCost } from "./game-core.mjs";
+import { ROLE_IDS, validPlayerNames, legalAction, actionCost, replaceInfluence, actionGain, stolenCoins } from "./game-core.mjs";
 
 export const ONLINE_PROTOCOL_VERSION = 1;
 export const ONLINE_MAX_PLAYERS = 6;
@@ -37,6 +37,101 @@ export function beginOnlineAction(state, intent, actorUid) {
   next.revision += 1;
   validateOnlineState(next);
   return next;
+}
+
+
+/** Advance to the next living seat and close the current response window. */
+function advanceOnlineTurn(next, actorUid) {
+  const actor = next.players.find(player => player.uid === actorUid);
+  let nextPlayer = null;
+  for (let offset = 1; offset <= next.players.length; offset++) {
+    const candidate = next.players[(actor.seat + offset) % next.players.length];
+    if (!candidate.eliminated) { nextPlayer = candidate; break; }
+  }
+  if (!nextPlayer) {
+    next.status = "finished";
+    next.turnUid = null;
+    next.winnerUid = actorUid;
+  } else {
+    next.turnUid = nextPlayer.uid;
+    next.turnNumber += 1;
+  }
+  next.pending = null;
+  next.revision += 1;
+}
+
+/**
+ * Resolve a challenge to an action claim using host-held private hands and deck.
+ * The challenger supplies only their own face-down card index; no role value
+ * is accepted from a client. Return public state, private hands and deck
+ * together so the host can persist them atomically.
+ */
+export function resolveOnlineClaimChallenge(state, handsByUid, deck, challengerUid, cardIndex, random = Math.random) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.phase === "responses" && state.pending.claim !== null,
+  "Jelenleg nincs megkérdőjelezhető szerepállítás.");
+  assert(Array.isArray(deck) && deck.every(role => ROLE_IDS.includes(role)),
+    "Érvénytelen online pakli.");
+  const pending = state.pending;
+  assert(challengerUid !== pending.actorUid &&
+    state.players.some(player => player.uid === challengerUid && !player.eliminated),
+  "A kihívónak másik, még játékban lévő játékosnak kell lennie.");
+  const challengerHand = handsByUid?.[challengerUid];
+  assert(Array.isArray(challengerHand) && challengerHand.length === 2 &&
+    challengerHand.filter(Boolean).length === state.players.find(player => player.uid === challengerUid).influenceCount &&
+    Number.isInteger(cardIndex) && cardIndex >= 0 && cardIndex < 2 && challengerHand[cardIndex] !== null,
+  "A kihívó befolyáslapja érvénytelen.");
+  const claimantHand = handsByUid?.[pending.actorUid];
+  assert(Array.isArray(claimantHand) && claimantHand.length === 2 &&
+    claimantHand.filter(Boolean).length === state.players.find(player => player.uid === pending.actorUid).influenceCount,
+  "Az állító privát keze érvénytelen.");
+  const next = structuredClone(state);
+  let nextHands = structuredClone(handsByUid);
+  let nextDeck = [...deck];
+  const claimantIndex = claimantHand.findIndex(role => role === pending.claim);
+  if (claimantIndex >= 0) {
+    const replacement = replaceInfluence(nextDeck, claimantHand, claimantIndex, random);
+    nextDeck = replacement.deck;
+    nextHands[pending.actorUid] = replacement.influence;
+    const lost = loseOnlineInfluence(next, nextHands, challengerUid, cardIndex);
+    nextHands = lost.handsByUid;
+    const updated = lost.state;
+    if (updated.status === "finished") return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "challenger-loses" };
+    const actor = updated.players.find(player => player.uid === pending.actorUid);
+    if (pending.action === "tax") actor.coins += 3;
+    else if (pending.action === "steal") {
+      const target = updated.players.find(player => player.uid === pending.targetUid);
+      const amount = stolenCoins(target.coins, 2);
+      target.coins -= amount;
+      actor.coins += amount;
+    } else if (pending.action === "exchange") {
+      updated.pending = { ...updated.pending, phase: "exchange" };
+      updated.revision += 1;
+      updated.pending.revision = updated.revision;
+      validateOnlineState(updated);
+      return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "claim-upheld" };
+    } else if (pending.action === "assassinate" || pending.action === "coup") {
+      const target = updated.players.find(player => player.uid === pending.targetUid);
+      assert(target && !target.eliminated, "A célpont már kiesett.");
+      updated.pending = { ...updated.pending, phase: "target-loss" };
+      updated.revision += 1;
+      updated.pending.revision = updated.revision;
+      validateOnlineState(updated);
+      return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "claim-upheld" };
+    }
+    advanceOnlineTurn(updated, pending.actorUid);
+    validateOnlineState(updated);
+    return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "claim-upheld" };
+  }
+  const lost = loseOnlineInfluence(next, nextHands, pending.actorUid,
+    claimantHand.findIndex(role => role !== null));
+  nextHands = lost.handsByUid;
+  const updated = lost.state;
+  if (updated.status === "finished") return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "claim-failed" };
+  advanceOnlineTurn(updated, pending.actorUid);
+  validateOnlineState(updated);
+  return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "claim-failed" };
 }
 
 /** Complete only actions that have no claim, block or target-loss response. */
