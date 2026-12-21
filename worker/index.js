@@ -54,8 +54,11 @@ export class CoupRoom {
   async fetch(request) {
     if (request.method === "OPTIONS") return json({});
     try {
-      const user = await verifyFirebaseToken(request, this.env);
       const url = new URL(request.url);
+      if (url.pathname === "/ws" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
+        return this.connectWebSocket();
+      }
+      const user = await verifyFirebaseToken(request, this.env);
       const body = request.method === "POST" ? await request.json() : {};
       return await this.ctx.blockConcurrencyWhile(async () => {
         await this.load();
@@ -80,6 +83,7 @@ export class CoupRoom {
       game: null, hands: null, deck: null, responded: [], exchangeOptions: null, updatedAt: Date.now() };
     await this.save();
     await this.ctx.storage.setAlarm(Date.now() + 30 * 60 * 1000);
+    await this.broadcast();
     return json({ ok: true, room: this.data.players, status: "waiting" });
   }
   async join(uid, body) {
@@ -93,18 +97,57 @@ export class CoupRoom {
     this.data.players.push({ uid, name, seat: this.data.players.length });
     this.data.updatedAt = Date.now(); await this.save();
     await this.ctx.storage.setAlarm(Date.now() + 30 * 60 * 1000);
+    await this.broadcast();
     return json({ ok: true, status: this.data.status, players: this.data.players });
   }
   member(uid) { return this.data.players.some(p => p.uid === uid); }
-  snapshot(uid) {
-    if (!this.member(uid)) return fail("Nem vagy tagja ennek a szobának.", 403);
-    return json({ status: this.data.status, hostUid: this.data.hostUid, players: this.data.players,
+  snapshotData(uid) {
+    return { status: this.data.status, hostUid: this.data.hostUid, players: this.data.players,
       public: this.data.game ? publicOnlineState(this.data.game) : null,
       hand: this.data.hands && this.data.hands[uid] ? privateOnlineHand(this.data.hands, uid) : null,
       isHost: uid === this.data.hostUid,
       responsesRemaining: this.data.game?.pending ? onlineResponseOrder(this.data.game, this.data.responded).length : 0,
       responseQueue: this.data.game?.pending ? onlineResponseOrder(this.data.game, this.data.responded) : [],
-      exchangeOptions: this.data.exchangeOptions?.uid === uid ? this.data.exchangeOptions.cards : null });
+      exchangeOptions: this.data.exchangeOptions?.uid === uid ? this.data.exchangeOptions.cards : null };
+  }
+  snapshot(uid) {
+    if (!this.member(uid)) return fail("Nem vagy tagja ennek a szobának.", 403);
+    return json(this.snapshotData(uid));
+  }
+  connectWebSocket() {
+    const pair = new WebSocketPair();
+    const client = pair[0], server = pair[1];
+    this.ctx.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async webSocketMessage(socket, message) {
+    try {
+      const attachment = socket.deserializeAttachment();
+      if (!attachment?.uid) {
+        const payload = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
+        if (payload.type !== "auth" || typeof payload.token !== "string") throw new Error("WebSocket-hitelesítés szükséges.");
+        const user = await verifyFirebaseToken(new Request("https://internal.invalid", {
+          headers: { authorization: "Bearer " + payload.token }
+        }), this.env);
+        await this.load();
+        if (!this.member(user.uid)) throw new Error("Nem vagy tagja ennek a szobának.");
+        socket.serializeAttachment({ uid: user.uid });
+        socket.send(JSON.stringify(this.snapshotData(user.uid)));
+        return;
+      }
+    } catch (error) {
+      try { socket.send(JSON.stringify({ error: error.message })); socket.close(1008, "Unauthorized"); } catch {}
+    }
+  }
+  async broadcast() {
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        const attachment = socket.deserializeAttachment();
+        if (attachment?.uid && this.member(attachment.uid)) {
+          socket.send(JSON.stringify(this.snapshotData(attachment.uid)));
+        }
+      } catch { try { socket.close(1011, "State sync failed"); } catch {} }
+    }
   }
   async start(uid) {
     if (uid !== this.data.hostUid) return fail("Csak a házigazda indíthatja el.", 403);
@@ -118,6 +161,7 @@ export class CoupRoom {
     this.data.status = "playing"; this.data.responded = [];
     await this.ctx.storage.deleteAlarm();
     this.data.updatedAt = Date.now(); await this.save();
+    await this.broadcast();
     return json({ ok: true, public: publicOnlineState(this.data.game) });
   }
   async action(uid, intent) {
@@ -128,6 +172,7 @@ export class CoupRoom {
       if (this.data.game.pending.phase === "resolve") this.data.game = resolveUncontestedOnlineAction(this.data.game);
       this.data.updatedAt = Date.now(); await this.save();
       if (this.data.game.pending) await this.ctx.storage.setAlarm(Date.now() + 45000);
+      await this.broadcast();
       return this.snapshot(uid);
     } catch (error) { return fail(error.message); }
   }
@@ -188,6 +233,7 @@ export class CoupRoom {
       if (this.data.game.status === "finished") await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
       else if (this.data.game.pending) await this.ctx.storage.setAlarm(Date.now() + 45000);
       else await this.ctx.storage.deleteAlarm();
+      await this.broadcast();
       return this.snapshot(uid);
     } catch (error) { return fail(error.message); }
   }
@@ -198,6 +244,7 @@ export class CoupRoom {
     if (!this.data.players.length) { this.data = null; await this.ctx.storage.delete("room"); }
     else if (uid === this.data.hostUid) { this.data = null; await this.ctx.storage.delete("room"); }
     else await this.save();
+    await this.broadcast();
     return json({ ok: true });
   }
   async alarm() {
@@ -253,6 +300,7 @@ export class CoupRoom {
       if (this.data.game.status === "finished") this.data.status = "finished";
       this.data.updatedAt = Date.now();
       await this.save();
+      await this.broadcast();
       if (this.data.game.status === "finished") await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
       else if (this.data.game.pending) await this.ctx.storage.setAlarm(Date.now() + 45000);
       else await this.ctx.storage.deleteAlarm();
