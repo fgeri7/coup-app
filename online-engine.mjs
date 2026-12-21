@@ -647,3 +647,59 @@ export function resolveOnlineUnchallengedBlock(state) {
   validateOnlineState(next);
   return next;
 }
+
+/**
+ * Validate a player's response to an open online reaction window.
+ * Card indexes are accepted only for challenge/loss decisions; role names and
+ * arbitrary state patches are never accepted from clients.
+ */
+export function validateOnlineReactionIntent(intent, state, actorUid) {
+  validateOnlineState(state);
+  assert(isRecord(intent) && state.status === "playing" && isRecord(state.pending),
+    "Nincs aktív online reakció.");
+  assert(intent.protocol === ONLINE_PROTOCOL_VERSION &&
+    intent.gameId === state.gameId && intent.actorUid === actorUid &&
+    Number.isSafeInteger(intent.baseRevision) && intent.baseRevision === state.revision,
+  "Elavult vagy érvénytelen online válasz.");
+  assert(isUid(actorUid) && state.players.some(player => player.uid === actorUid && !player.eliminated),
+    "A válaszadó már nem aktív játékos.");
+  const pending = state.pending;
+  const eligible = onlineResponseOrder(state, []);
+  if (pending.phase === "target-loss") {
+    assert(actorUid === pending.targetUid && intent.kind === "lose" &&
+      Number.isInteger(intent.cardIndex) && intent.cardIndex >= 0 && intent.cardIndex < 2,
+    "A célpontnak egy saját, aktív lapot kell kiválasztania.");
+    return true;
+  }
+  if (pending.phase === "exchange-select") {
+    assert(actorUid === pending.actorUid && intent.kind === "exchange" &&
+      Array.isArray(intent.selectedIndexes) &&
+      intent.selectedIndexes.every(index => Number.isInteger(index) && index >= 0 && index < 4) &&
+      new Set(intent.selectedIndexes).size === intent.selectedIndexes.length,
+    "Érvénytelen privát csereválasztás.");
+    return true;
+  }
+  assert(eligible.includes(actorUid), "Ez a játékos ebben a válaszablakban nem reagálhat.");
+  if (intent.kind === "pass") {
+    assert(Object.keys(intent).every(key => ["protocol", "gameId", "actorUid", "baseRevision", "kind"].includes(key)),
+      "A passz válasz nem tartalmazhat további adatot.");
+    return true;
+  }
+  if (intent.kind === "challenge" || intent.kind === "challenge-block") {
+    assert(pending.phase === (intent.kind === "challenge" ? "responses" : "block-challenge") &&
+      Number.isInteger(intent.cardIndex) && intent.cardIndex >= 0 && intent.cardIndex < 2,
+    "Ebben a fázisban nem lehet ilyen kihívást indítani.");
+    return true;
+  }
+  if (intent.kind === "block") {
+    assert((pending.phase === "responses" && pending.action === "aid") ||
+      (pending.phase === "block-response" && ["steal", "assassinate"].includes(pending.action) && actorUid === pending.targetUid),
+    "Ebben a fázisban nem lehet blokkolni.");
+    assert(["duke", "captain", "ambassador", "contessa"].includes(intent.role),
+      "Érvénytelen blokkolási szerep.");
+    assert(canBlock(pending.action, intent.role, actorUid === pending.targetUid),
+      "Ezzel a szereppel nem blokkolható az akció.");
+    return true;
+  }
+  throw new TypeError("Ismeretlen online reakció.");
+}
