@@ -192,6 +192,32 @@ export function chooseInfluenceToLose(influence, coins = 2) {
   return alive.sort((a, b) => a.weight - b.weight)[0].index;
 }
 
+
+/** Select a living AI target using action-aware priorities. */
+export function chooseTarget(players, action, random = Math.random) {
+  if (!Array.isArray(players) || typeof random !== "function" ||
+      !["steal", "assassinate", "coup"].includes(action)) {
+    throw new TypeError("Érvénytelen AI-célpontválasztás.");
+  }
+  const candidates = players.filter(player =>
+    player && Array.isArray(player.influence) && player.influence.some(Boolean) &&
+    Number.isSafeInteger(player.coins) && player.coins >= 0
+  );
+  if (!candidates.length) throw new RangeError("Nincs választható élő célpont.");
+  const ranked = candidates.map(player => {
+    const tie = random();
+    if (!Number.isFinite(tie) || tie < 0 || tie >= 1) {
+      throw new RangeError("A véletlenszám-generátornak 0 és 1 közötti értéket kell adnia.");
+    }
+    const influences = player.influence.filter(Boolean).length;
+    const primary = action === "steal" ? player.coins : -influences;
+    const secondary = action === "steal" ? -influences : player.coins;
+    return { player, primary, secondary, tie };
+  });
+  ranked.sort((a, b) => b.primary - a.primary || b.secondary - a.secondary || a.tie - b.tie);
+  return ranked[0].player;
+}
+
 export function validPlayerNames(names, maxLength = 20) {
   if (!Array.isArray(names) || names.length < 2 || names.length > 6 ||
       !Number.isInteger(maxLength) || maxLength < 1) return false;
