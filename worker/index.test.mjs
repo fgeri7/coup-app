@@ -13,7 +13,7 @@ function fixture() {
     async setAlarm(time) { alarms.push(time); },
     async deleteAlarm() { alarms.length = 0; }
   };
-  const ctx = { storage, async blockConcurrencyWhile(callback) { return callback(); } };
+  const ctx = { storage, getWebSockets() { return []; }, async blockConcurrencyWhile(callback) { return callback(); } };
   return { room: new CoupRoom(ctx, { FIREBASE_PROJECT_ID: "coup-game-490ba" }), values, alarms };
 }
 
