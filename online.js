@@ -22,7 +22,7 @@ const actions = [
   ["assassinate","Merénylet","3 érme · Bérgyilkos állítás"],
   ["coup","Puccs","7 érme · nem blokkolható"]
 ];
-let roomCode = null, user = null, snapshot = null, pollHandle = null, busy = false, session = 0;
+let roomCode = null, user = null, snapshot = null, pollHandle = null, busy = false, session = 0, choosing = false;
 let apiBase = localStorage.getItem("coupWorkerUrl") || "";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
@@ -118,7 +118,7 @@ async function watchRoom() {
     if (current !== session || !roomCode) return;
     try {
       snapshot = await request("/state");
-      render();
+      if (!choosing) render();
     } catch (error) { if (current===session) statusError(error); return; }
     pollHandle = setTimeout(refresh, 1200);
   };
@@ -138,29 +138,33 @@ function actionButtons(state) {
   return '<div class="online-actions">'+available.map(([id,label,desc])=>'<button class="online-action" data-action="'+id+'"><b>'+label+'</b><small>'+desc+'</small></button>').join("")+'</div>';
 }
 function chooseTarget(action) {
+  choosing = true;
   const state=snapshot.public;
   const targets=state.players.filter(p=>p.uid!==user.uid&&!p.eliminated);
   if (!["steal","assassinate","coup"].includes(action)) return submitAction(action,null);
   show('<div class="online-shell"><div class="tag">CÉLPONT</div><h2>Kit választasz?</h2><div class="online-actions">'+targets.map(p=>'<button class="online-action" data-target="'+p.uid+'"><b>'+esc(p.name)+'</b><small>◈ '+p.coins+' érme · '+p.influenceCount+' befolyás</small></button>').join("")+'</div><button class="secondary" id="cancelAction">Mégse</button></div>');
-  $("#cancelAction").onclick=render;
+  $("#cancelAction").onclick=()=>{choosing=false;render()};
   document.querySelectorAll("[data-target]").forEach(button=>button.onclick=()=>submitAction(action,button.dataset.target));
 }
 async function submitAction(action,targetUid) {
+  choosing = false;
   try {
     await request("/action","POST",{protocol:1,gameId:snapshot.public.gameId,actorUid:user.uid,baseRevision:snapshot.public.revision,action,targetUid,payload:null});
     await refreshNow();
   } catch(error) { alert(error.message); }
 }
 async function sendResponse(kind, extra={}) {
+  choosing = false;
   try {
     await request("/respond","POST",{protocol:1,gameId:snapshot.public.gameId,actorUid:user.uid,baseRevision:snapshot.public.revision,kind,...extra});
     await refreshNow();
   } catch(error) { alert(error.message); }
 }
 function selectOwnCard(kind) {
+  choosing = true;
   const active=(snapshot.hand||[]).map((card,index)=>({card,index})).filter(x=>x.card);
   show('<div class="online-shell"><div class="tag">TITKOS VÁLASZTÁS</div><h2>Válassz egy lapot</h2><div class="role-guide">'+active.map(({card,index})=>'<button class="role-guide-card" data-card="'+index+'"><img src="./assets/roles/'+card+'.svg" alt=""><b>'+roles[card]+'</b></button>').join("")+'</div><button class="secondary" id="cancelChoice">Mégse</button></div>');
-  $("#cancelChoice").onclick=render;
+  $("#cancelChoice").onclick=()=>{choosing=false;render()};
   document.querySelectorAll("[data-card]").forEach(button=>button.onclick=()=>sendResponse(kind,{cardIndex:Number(button.dataset.card)}));
 }
 function reactionMarkup(state) {
@@ -212,5 +216,5 @@ function render() {
     $("#confirmExchange").onclick=()=>sendResponse("exchange",{selectedIndexes:[...selected]});
   }
 }
-async function refreshNow() { if(!roomCode)return; snapshot=await request("/state"); render(); }
+async function refreshNow() { if(!roomCode)return; choosing=false; snapshot=await request("/state"); render(); }
 export function cleanupOnline() { stopPolling(); roomCode=null; snapshot=null; }
