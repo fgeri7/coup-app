@@ -1,4 +1,4 @@
-import { createDeck, deal } from "./game-core.mjs";
+import { createDeck, deal } from "../game-core.mjs";
 import {
   createOnlineState, publicOnlineState, privateOnlineHand,
   beginOnlineAction, beginOnlineBlock, resolveUncontestedOnlineAction, resolveOnlineClaimChallenge,
@@ -6,7 +6,7 @@ import {
   resolveOnlineUnchallengedBlock, resolveOnlineUnblockedAction, resolveOnlineTargetInfluenceLoss,
   beginOnlineExchange, finalizeOnlineExchange, validateOnlineReactionIntent,
   onlineResponseOrder
-} from "./online-engine.mjs";
+} from "../online-engine.mjs";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
