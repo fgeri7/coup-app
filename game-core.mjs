@@ -79,6 +79,29 @@ export function challengeOutcome(claimantHasRole) {
   return claimantHasRole ? "challenger-loses" : "claimant-loses";
 }
 
+/**
+ * A successfully challenged claim is returned to the deck and replaced.
+ * Inputs are never mutated; the returned hand keeps its original length.
+ */
+export function replaceInfluence(deck, influence, index, random = Math.random) {
+  if (!Array.isArray(deck) || !Array.isArray(influence)) {
+    throw new TypeError("A cseréhez pakli és befolyáslap-tömb szükséges.");
+  }
+  if (deck.some(card => !ROLE_IDS.includes(card)) ||
+      influence.some(card => card !== null && !ROLE_IDS.includes(card))) {
+    throw new TypeError("A pakli vagy a kéz ismeretlen szerepkártyát tartalmaz.");
+  }
+  if (!Number.isInteger(index) || index < 0 || index >= influence.length || influence[index] === null) {
+    throw new RangeError("A cserélendő befolyáslap indexe érvénytelen.");
+  }
+  if (typeof random !== "function") throw new TypeError("A keveréshez függvény szükséges.");
+  const nextDeck = shuffle([...deck, influence[index]], random);
+  if (!nextDeck.length) throw new RangeError("A cseréhez nem maradt lap a pakliban.");
+  const nextInfluence = [...influence];
+  nextInfluence[index] = nextDeck.pop();
+  return { deck: nextDeck, influence: nextInfluence, replaced: influence[index] };
+}
+
 export function stolenCoins(targetCoins, limit = 2) {
   if (!Number.isFinite(targetCoins) || targetCoins < 0 || !Number.isInteger(limit) || limit < 0) {
     throw new RangeError("Érvénytelen érmeérték.");
