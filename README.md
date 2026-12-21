@@ -8,7 +8,7 @@ Magyar nyelvű, mobilra optimalizált, telepíthető PWA a Coup társasjátékho
 - Magyar kezelőfelület, egyedi arany címer és öt saját illusztrált szerepkártya.
 - Egyedi játékosnevek, legfeljebb 20 karakterrel; önmagad nem jelölheted célpontnak.
 - Alap akciók: jövedelem, külföldi segély, adószedés, lopás, csere, merénylet, puccs.
-- Szerepállítások, kihívás és néhány blokkolási lehetőség.
+- Szerepállítások és kihívások; a blokkolást bármelyik életben lévő ellenfél megkérdőjelezheti, emberi és AI-játékosokkal vegyes partiban is.
 - PWA manifest és offline cache; Androidon Chrome-ból telepíthető.
 - Külön tesztelhető játékmag-modul a pakli, osztás, csere és érmeküszöbök kezelésére.
 
@@ -37,7 +37,7 @@ Ez egy első játszható prototípus, nem hivatalos Coup-termék. Az akciók és
 
 ## Fejlesztői ellenőrzés
 - JavaScript szintaxis: `node --check --input-type=module < app.js`
-- Automatizált szabálytesztek: `node --test game-core.test.mjs`
+- Automatizált szabálytesztek: `node --test game-core.test.mjs` (pakli, osztás, csere, akcióküszöbök, blokkolási jogosultságok és AI-lapválasztás).
 - A GitHub Actions build a szintaxisellenőrzést és a szabályteszteket is futtatja.
 - A helyi játék körszámlálója csak a játékosok teljes sorrendjének körbejárásakor lép a következő körre; az AI-only blokkolási helyzetek automatikusan rendeződnek.
 - A böngészős játékmenet és a többeszközös online mód valós készülékes tesztelése még szükséges.
