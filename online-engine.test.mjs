@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   beginOnlineAction,
+  loseOnlineInfluence,
   createOnlineState,
   resolveUncontestedOnlineAction,
   privateOnlineHand,
@@ -182,4 +183,41 @@ test("online intents enforce assassination affordability and the mandatory coup 
   assert.equal(validateOnlineIntent({
     ...base, action: "coup", baseRevision: wealthy.revision
   }, wealthy, players[0].uid), true);
+});
+
+
+test("online influence loss updates private and public state atomically without exposing cards", () => {
+  const initial = state();
+  const privateHands = {
+    [players[0].uid]: ["duke", "captain"],
+    [players[1].uid]: ["assassin", "ambassador"]
+  };
+  const result = loseOnlineInfluence(initial, privateHands, players[1].uid, 0);
+  assert.deepEqual(result.handsByUid[players[1].uid], [null, "ambassador"]);
+  assert.equal(result.state.players[1].influenceCount, 1);
+  assert.equal(result.state.players[1].eliminated, false);
+  assert.equal(result.state.revision, initial.revision + 1);
+  assert.deepEqual(privateHands[players[1].uid], ["assassin", "ambassador"]);
+  assert.equal(Object.hasOwn(result.state, "handsByUid"), false);
+  assert.equal(initial.players[1].influenceCount, 2);
+});
+
+test("last online influence loss ends the game and clears pending actions", () => {
+  const initial = state();
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "tax", targetUid: null, payload: null
+  }, players[0].uid);
+  const privateHands = {
+    [players[0].uid]: ["duke", "captain"],
+    [players[1].uid]: ["assassin", "ambassador"]
+  };
+  const first = loseOnlineInfluence(pending, privateHands, players[1].uid, 0);
+  const final = loseOnlineInfluence(first.state, first.handsByUid, players[1].uid, 1);
+  assert.equal(final.state.status, "finished");
+  assert.equal(final.state.winnerUid, players[0].uid);
+  assert.equal(final.state.turnUid, null);
+  assert.equal(final.state.pending, null);
+  assert.equal(final.state.players[1].eliminated, true);
+  assert.equal(validateOnlineState(final.state), true);
 });
