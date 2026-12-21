@@ -183,7 +183,7 @@ test("player-name validation rejects invalid length configuration", () => {
   assert.equal(validPlayerNames(["Anna", "Bence"], 0), false);
   assert.equal(validPlayerNames(["Anna", "Bence"], -1), false);
   assert.equal(validPlayerNames(["Anna", "Bence"], 2.5), false);
-  assert.equal(validPlayerNames(["Anna", "Bence"], 4), true);
+  assert.equal(validPlayerNames(["Anna", "Bence"], 5), true);
 });
 
 test("exchange conserves every card across the hand and deck", () => {
