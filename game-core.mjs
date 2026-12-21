@@ -73,3 +73,19 @@ export function legalAction(action, coins) {
   if (action === "assassinate") return canAssassinate(coins);
   return ["income","aid","tax","steal","exchange"].includes(action);
 }
+
+
+export function canBlock(action, role, isTarget = false) {
+  if (action === "aid") return role === "duke";
+  if (action === "steal") return role === "captain" || role === "ambassador";
+  if (action === "assassinate") return isTarget && role === "contessa";
+  return false;
+}
+
+export function actionGain(action) {
+  return ({ income: 1, aid: 2, tax: 3, steal: 0, exchange: 0, assassinate: 0, coup: 0 })[action] ?? null;
+}
+
+export function actionClaim(action) {
+  return ({ tax: "duke", steal: "captain", exchange: "ambassador", assassinate: "assassin" })[action] ?? null;
+}
