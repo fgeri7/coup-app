@@ -160,3 +160,26 @@ test("online pending windows reject client-supplied private fields and malformed
     pending: { ...pending.pending, actorUid: players[1].uid }
   }));
 });
+
+
+test("online intents enforce assassination affordability and the mandatory coup at ten coins", () => {
+  const initial = state();
+  const base = {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "assassinate", targetUid: players[1].uid, payload: null
+  };
+  assert.throws(() => validateOnlineIntent(base, initial, players[0].uid), /nem szabályos|Nincs elég érme/);
+  const wealthy = {
+    ...initial,
+    players: initial.players.map((player, index) => index === 0 ? { ...player, coins: 10 } : player)
+  };
+  for (const action of ["income", "aid", "tax", "steal", "exchange", "assassinate"]) {
+    const targetUid = ["steal", "assassinate"].includes(action) ? players[1].uid : null;
+    assert.throws(() => validateOnlineIntent({
+      ...base, action, targetUid, baseRevision: wealthy.revision
+    }, wealthy, players[0].uid), /puccsot kell indítani/);
+  }
+  assert.equal(validateOnlineIntent({
+    ...base, action: "coup", baseRevision: wealthy.revision
+  }, wealthy, players[0].uid), true);
+});
