@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+<title id="title">Coup – arany pecsét</title><desc id="desc">Sötét, díszes címer egy stilizált koronával és öt érmével.</desc>
+<defs><radialGradient id="halo"><stop stop-color="#f2d18a" stop-opacity=".24"/><stop offset="1" stop-color="#f2d18a" stop-opacity="0"/></radialGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0bd"/><stop offset=".48" stop-color="#d9aa52"/><stop offset="1" stop-color="#8f6428"/></linearGradient><linearGradient id="steel" x2="1" y2="1"><stop stop-color="#34475c"/><stop offset="1" stop-color="#101923"/></linearGradient></defs>
+<ellipse cx="320" cy="210" rx="270" ry="190" fill="url(#halo)"/>
+<circle cx="320" cy="210" r="151" fill="#111a24" stroke="url(#gold)" stroke-width="3"/>
+<circle cx="320" cy="210" r="137" fill="none" stroke="#b88c48" stroke-opacity=".55" stroke-dasharray="3 8"/>
+<path d="M206 260h228l-18 54H224z" fill="url(#steel)" stroke="url(#gold)" stroke-width="4"/>
+<path d="M220 246l-27-112 80 54 47-105 47 105 80-54-27 112z" fill="url(#gold)" stroke="#ffe7ad" stroke-width="5" stroke-linejoin="round"/>
+<path d="M211 259h218" stroke="#f9df9e" stroke-width="8" stroke-linecap="round"/>
+<circle cx="193" cy="133" r="11" fill="#f3d48f"/><circle cx="320" cy="83" r="11" fill="#f3d48f"/><circle cx="447" cy="133" r="11" fill="#f3d48f"/>
+<path d="M250 338h140" stroke="#d7ad60" stroke-width="2" opacity=".8"/><text x="320" y="370" text-anchor="middle" fill="#e9c77f" font-family="Georgia,serif" font-size="21" letter-spacing="9">INTRIKA</text>
+</svg>
