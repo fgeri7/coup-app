@@ -87,3 +87,21 @@ dialog .close{cursor:pointer;line-height:1}
 .card-back{display:block;width:57px;height:76px;padding:0;overflow:hidden;border:0;background:transparent;box-shadow:0 4px 12px #0007}
 .card-back img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
 @media(max-width:520px){.card-back{width:48px;height:66px}}
+
+
+/* Player table hierarchy and clearer live-turn state. */
+.player-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.player-heading strong{min-width:0}
+.player-state{flex:none;padding:3px 6px;border-radius:999px;border:1px solid #ffffff18;color:#aab5c2;font-size:.55rem;font-weight:850;letter-spacing:.09em}
+.player.active .player-state{color:#1b2028;background:var(--gold-bright);border-color:var(--gold-bright)}
+.player.dead .player-state{color:#d28b84;border-color:#a44d4d55;background:#8f34341a}
+.player.active{border-width:1px;background:linear-gradient(145deg,#454235,#202b38)}
+.player .coins{font-variant-numeric:tabular-nums}
+.player .cards{margin-top:11px}
+.moves button{position:relative;overflow:hidden}
+.moves button:enabled:active,.choice:active{transform:scale(.985)}
+.moves button:enabled::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#ffffff08 50%,transparent 75%)}
+.board .tag{display:inline-flex;align-items:center;gap:7px}
+.board .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px #e8bd6580}
+.feed>div{padding:4px 0;border-bottom:1px solid #ffffff08}
+@media(max-width:520px){.player-state{font-size:.5rem;padding:3px 5px}.player-heading{align-items:flex-start;flex-direction:column;gap:4px}.player .cards{margin-top:8px}}
