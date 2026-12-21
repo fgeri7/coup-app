@@ -126,7 +126,7 @@ export function replaceInfluence(deck, influence, index, random = Math.random) {
 }
 
 export function stolenCoins(targetCoins, limit = 2) {
-  if (!Number.isFinite(targetCoins) || targetCoins < 0 || !Number.isInteger(limit) || limit < 0) {
+  if (!Number.isSafeInteger(targetCoins) || targetCoins < 0 || !Number.isSafeInteger(limit) || limit < 0) {
     throw new RangeError("Érvénytelen érmeérték.");
   }
   return Math.min(Math.floor(targetCoins), limit);
@@ -163,7 +163,7 @@ export function actionCost(action) {
 
 export function chooseExchange(options, keepCount, coins = 2, random = Math.random) {
   if (!Array.isArray(options) || options.some(role => !ROLE_IDS.includes(role)) ||
-      !Number.isInteger(keepCount) || keepCount < 0 || keepCount > options.length) {
+      !Number.isInteger(keepCount) || keepCount < 1 || keepCount > 2 || keepCount > options.length) {
     throw new RangeError("Érvénytelen csereválasztás.");
   }
   if (!Number.isFinite(coins) || coins < 0 || typeof random !== "function") {
