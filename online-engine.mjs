@@ -321,7 +321,9 @@ export function finalizeOnlineExchange(state, handsByUid, deck, options, selecte
   assert(Array.isArray(hand) && hand.length === 2 &&
     hand.filter(Boolean).length === player.influenceCount &&
     Array.isArray(deck) && deck.every(role => ROLE_IDS.includes(role)) &&
-    Array.isArray(options) && options.length === hand.filter(Boolean).length + Math.min(2, deck.length),
+    Array.isArray(options) &&
+    options.length >= hand.filter(Boolean).length &&
+    options.length <= hand.filter(Boolean).length + 2,
   "A csereválasztás privát adatai érvénytelenek.");
   const result = finalizeExchange([...deck], options, selectedIndexes, player.influenceCount, random);
   const nextHands = structuredClone(handsByUid);
