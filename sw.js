@@ -1,10 +1,11 @@
-const CACHE="coup-pwa-v29";
+const CACHE="coup-pwa-v30";
 const ASSETS=[
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./game-core.mjs",
+  "./online-engine.mjs",
   "./online.js",
   "./manifest.json",
   "./assets/coup-seal.svg",
