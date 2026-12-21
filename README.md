@@ -5,7 +5,8 @@ Magyar nyelvű, mobilra optimalizált, telepíthető PWA a Coup társasjátékho
 ## Jelenlegi funkciók
 - 2–6 játékos egy készüléken, pass-and-play.
 - Emberi és egyszerű AI-ellenfelek vegyesen (az AI-játékos neve 🤖 jellel kezdődjön).
-- Magyar kezelőfelület és karakternevek.
+- Magyar kezelőfelület, egyedi arany címer és öt saját illusztrált szerepkártya.
+- Egyedi játékosnevek, legfeljebb 20 karakterrel; önmagad nem jelölheted célpontnak.
 - Alap akciók: jövedelem, külföldi segély, adószedés, lopás, csere, merénylet, puccs.
 - Szerepállítások, kihívás és néhány blokkolási lehetőség.
 - PWA manifest és offline cache; Androidon Chrome-ból telepíthető.
@@ -40,3 +41,4 @@ Ez egy első játszható prototípus, nem hivatalos Coup-termék. Az akciók és
 - A GitHub Actions build a szintaxisellenőrzést és a szabályteszteket is futtatja.
 - A helyi játék körszámlálója csak a játékosok teljes sorrendjének körbejárásakor lép a következő körre; az AI-only blokkolási helyzetek automatikusan rendeződnek.
 - A böngészős játékmenet és a többeszközös online mód valós készülékes tesztelése még szükséges.
+- A GitHub Actions jelenleg a szintaxis- és szabályteszteket lefuttatja, de a Pages deploy lépéshez a GitHub repository Settings → Pages részen engedélyezni kell a GitHub Actions publikálást.
