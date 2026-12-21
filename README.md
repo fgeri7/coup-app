@@ -25,6 +25,7 @@ A repository GitHub Pages szolgáltatásával publikálható:
 ### Firebase beállítás
 1. Authentication → Sign-in method → Anonymous legyen engedélyezve.
 2. Hozz létre Cloud Firestore adatbázist.
+3. Authentication → Settings → Authorized domains részen add hozzá a `fgeri7.github.io` domaint, ha még nincs a listában.
 3. A repository gyökerében lévő `firestore.rules` tartalmát másold a Firebase Console → Firestore Database → Rules felületére, majd Publish.
 4. A Firebase webes konfiguráció az `online.js` fájlban található. Ez kliensoldali konfiguráció, nem admin kulcs.
 
