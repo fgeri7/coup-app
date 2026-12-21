@@ -1,0 +1,14 @@
+name = "coup-online-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "COUP_ROOMS"
+class_name = "CoupRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CoupRoom"]
+
+[vars]
+FIREBASE_PROJECT_ID = "coup-game-490ba"
