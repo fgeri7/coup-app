@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, setDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBX_qyGCvewxA6BioPDqsOp5jjQxBxnFZg",
@@ -85,14 +85,11 @@ async function joinRoom() {
   $("#onlineStatus").textContent = "Csatlakozás…";
   try {
     const roomRef = doc(db, "coupRooms", roomCode);
-    await runTransaction(db, async tx => {
-      const room = await tx.get(roomRef);
-      if (!room.exists() || room.data().status !== "waiting") throw new Error("A szoba nem található, vagy már elindult.");
-      const playersRef = collection(db, "coupRooms", roomCode, "players");
-      const playerSnap = await tx.get(playersRef);
-      if (playerSnap.size >= Math.min(6, room.data().maxPlayers || 6)) throw new Error("A szoba megtelt.");
-      tx.set(doc(db, "coupRooms", roomCode, "players", user.uid), { uid:user.uid, name, host:false, joinedAt:serverTimestamp() });
-    });
+    const roomSnap = await getDoc(roomRef);
+    if (!roomSnap.exists() || roomSnap.data().status !== "waiting") throw new Error("A szoba nem található, vagy már elindult.");
+    const playersSnap = await getDocs(collection(db, "coupRooms", roomCode, "players"));
+    if (playersSnap.size >= Math.min(6, roomSnap.data().maxPlayers || 6)) throw new Error("A szoba megtelt.");
+    await setDoc(doc(db, "coupRooms", roomCode, "players", user.uid), { uid:user.uid, name, host:false, joinedAt:serverTimestamp() });
     watchRoom(roomCode, user.uid);
   } catch(e) { $("#onlineStatus").textContent = "Hiba: " + (e.code || e.message); }
 }
