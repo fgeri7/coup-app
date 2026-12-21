@@ -12,7 +12,7 @@ const players = [
   { uid: "user-host-0001", name: "Anna" },
   { uid: "user-guest-002", name: "Bence" }
 ];
-const deck = ["duke", "duke", "assassin"];
+const deck = ["duke", "duke", "captain", "captain", "assassin", "assassin", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
 const hands = [["duke", "captain"], ["assassin", "ambassador"]];
 const state = () => createOnlineState(players, deck, hands, players[0].uid, "game-12345678");
 
@@ -20,7 +20,7 @@ test("online state starts with public metadata and no private card data", () => 
   const initial = state();
   assert.equal(validateOnlineState(initial), true);
   assert.equal(initial.players.length, 2);
-  assert.equal(initial.deckCount, 3);
+  assert.equal(initial.deckCount, 11);
   assert.equal(Object.hasOwn(initial, "hands"), false);
   assert.equal(Object.hasOwn(initial, "deck"), false);
   assert.deepEqual(publicOnlineState(initial), initial);
