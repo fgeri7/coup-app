@@ -538,7 +538,7 @@ export function validateOnlineState(state) {
     assert(pending.claim === expectedClaim,
       "A függőben lévő akció szerepállítása nem egyezik az akció szabályával.");
     assert(needsTarget
-      ? Boolean(target && !target.eliminated && target.uid !== pending.actorUid)
+      ? Boolean(target && (pending.phase === "target-loss" || !target.eliminated) && target.uid !== pending.actorUid)
       : pending.targetUid === null,
     "A függőben lévő akció célpontja nem szabályos.");
     const phaseAllowed = {
