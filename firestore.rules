@@ -20,7 +20,7 @@ service cloud.firestore {
       allow update, delete: if false;
 
       match /players/{playerId} {
-        allow get, list: if isMember(roomId);
+        allow get, list: if isMember(roomId) || (signedIn() && get(roomPath(roomId)).data.status == "waiting");
         allow create: if signedIn()
           && request.auth.uid == playerId
           && getAfter(roomPath(roomId)).data.status == 'waiting'
