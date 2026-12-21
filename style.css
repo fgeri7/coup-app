@@ -50,3 +50,12 @@ dialog .close{cursor:pointer;line-height:1}
 .player.active::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,transparent 30%,#f5d58b0b 50%,transparent 70%)}
 @media(max-width:520px){.hero-art{width:min(86%,310px);margin-top:0;margin-bottom:-8px}}
 @media(prefers-reduced-motion:reduce){.hero-art{animation:none}}
+
+
+/* Illustrated influence cards */
+.cards{align-items:flex-start;gap:7px}
+.role-card{display:block;width:57px;height:76px;padding:2px;overflow:hidden;border:0;background:transparent;box-shadow:0 4px 12px #0006}
+.role-card img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
+.card-back{display:grid;place-items:center;width:57px;height:76px;border:1px solid #a9854c;background:radial-gradient(circle at 50% 42%,#34465b,#121a25 72%);color:#e6c27a;font:italic 2.2rem Georgia;box-shadow:inset 0 0 0 3px #1c2835,inset 0 0 0 4px #a9854c,0 4px 12px #0006}
+.card.lost{display:grid;place-items:center;width:57px;height:76px;padding:4px;text-align:center;border:1px dashed #596575;background:#10161e;color:#87919e;font-size:.68rem}
+@media(max-width:520px){.role-card,.card-back,.card.lost{width:48px;height:66px}.cards{gap:5px}}
