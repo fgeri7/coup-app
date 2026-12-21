@@ -135,6 +135,10 @@ export class CoupRoom {
       const state = this.data.game;
       validateOnlineReactionIntent(intent, state, uid);
       const pending = state.pending;
+      if (pending.phase !== "target-loss" && pending.phase !== "exchange-select") {
+        const queue = onlineResponseOrder(state, this.data.responded);
+        if (queue[0] !== uid) throw new Error("Már válaszoltál, vagy még nem te következel a reakciósorrendben.");
+      }
       if (pending.phase === "target-loss") {
         const result = resolveOnlineTargetInfluenceLoss(state, this.data.hands, uid, intent.cardIndex);
         this.data.game = result.state; this.data.hands = result.handsByUid;
