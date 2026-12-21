@@ -85,8 +85,9 @@ export class CoupRoom {
   async join(uid, body) {
     const name = cleanName(body.name);
     if (!name) return fail("Adj meg egy játékosnevet.");
+    const existing = this.data.players.find(p => p.uid === uid);
+    if (existing) return json({ ok: true, status: this.data.status, players: this.data.players, rejoined: true });
     if (this.data.status !== "waiting") return fail("A játék már elindult.", 409);
-    if (this.data.players.some(p => p.uid === uid)) return fail("Már csatlakoztál.", 409);
     if (this.data.players.length >= 6) return fail("A szoba megtelt.", 409);
     if (this.data.players.some(p => p.name.toLocaleLowerCase("hu") === name.toLocaleLowerCase("hu"))) return fail("Ez a név már foglalt.");
     this.data.players.push({ uid, name, seat: this.data.players.length });
