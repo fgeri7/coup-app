@@ -143,7 +143,10 @@ export class CoupRoom {
     for (const socket of this.ctx.getWebSockets()) {
       try {
         const attachment = socket.deserializeAttachment();
-        if (attachment?.uid && this.member(attachment.uid)) {
+        if (!this.data) {
+          socket.send(JSON.stringify({ closed: true }));
+          socket.close(1000, "Room closed");
+        } else if (attachment?.uid && this.member(attachment.uid)) {
           socket.send(JSON.stringify(this.snapshotData(attachment.uid)));
         }
       } catch { try { socket.close(1011, "State sync failed"); } catch {} }
@@ -253,6 +256,7 @@ export class CoupRoom {
       if (this.data?.status === "waiting") {
         this.data = null;
         await this.ctx.storage.deleteAll();
+        await this.broadcast();
         return;
       }
       if (this.data?.status !== "playing" || !this.data.game?.pending) {
