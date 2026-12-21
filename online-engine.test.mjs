@@ -458,3 +458,33 @@ test("unblocked online theft resolves after the block window; assassination adva
   assert.equal(resolved.players[1].coins, 0);
   assert.equal(resolved.pending, null);
 });
+
+
+test("unchallenged online role claims resolve normally and open required block windows", () => {
+  const initial = state();
+  const taxPending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "tax", targetUid: null, payload: null
+  }, players[0].uid);
+  const taxed = resolveOnlineUnchallengedAction(taxPending);
+  assert.equal(taxed.players[0].coins, 5);
+  assert.equal(taxed.pending, null);
+  const stealPending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "steal", targetUid: players[1].uid, payload: null
+  }, players[0].uid);
+  const stealWindow = resolveOnlineUnchallengedAction(stealPending);
+  assert.equal(stealWindow.pending.phase, "block-response");
+  const assassinationBase = {
+    ...initial,
+    players: initial.players.map(player => player.uid === players[0].uid ? { ...player, coins: 3 } : player)
+  };
+  const assassinationPending = beginOnlineAction(assassinationBase, {
+    protocol: 1, gameId: assassinationBase.gameId, actorUid: players[0].uid,
+    baseRevision: assassinationBase.revision, action: "assassinate", targetUid: players[1].uid, payload: null
+  }, players[0].uid);
+  const assassinationWindow = resolveOnlineUnchallengedAction(assassinationPending);
+  assert.equal(assassinationWindow.pending.phase, "block-response");
+  const unblocked = resolveOnlineUnblockedAction(assassinationWindow);
+  assert.equal(unblocked.pending.phase, "target-loss");
+});
