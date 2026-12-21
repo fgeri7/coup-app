@@ -21,10 +21,21 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.status == 'waiting'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['playerCount'])
-        && request.resource.data.playerCount == resource.data.playerCount + 1
-        && request.resource.data.playerCount <= resource.data.maxPlayers
-        && existsAfter(/databases/$(database)/documents/coupRooms/$(roomId)/players/$(request.auth.uid));
-      allow delete: if false;
+        && (
+          (
+            request.resource.data.playerCount == resource.data.playerCount + 1
+            && request.resource.data.playerCount <= resource.data.maxPlayers
+            && existsAfter(/databases/$(database)/documents/coupRooms/$(roomId)/players/$(request.auth.uid))
+          )
+          ||
+          (
+            request.resource.data.playerCount == resource.data.playerCount - 1
+            && resource.data.playerCount > 1
+            && exists(/databases/$(database)/documents/coupRooms/$(roomId)/players/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/coupRooms/$(roomId)/players/$(request.auth.uid))
+          )
+        );
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid && resource.data.status == 'waiting';
 
       match /players/{playerId} {
         allow get, list: if isMember(roomId) || (signedIn() && get(roomPath(roomId)).data.status == "waiting");
@@ -45,7 +56,11 @@ service cloud.firestore {
               && get(roomPath(roomId)).data.status == 'waiting'
               && getAfter(roomPath(roomId)).data.playerCount == get(roomPath(roomId)).data.playerCount + 1)
           );
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if signedIn()
+          && request.auth.uid == playerId
+          && resource.data.host == false
+          && get(roomPath(roomId)).data.status == 'waiting';
       }
     }
   }
