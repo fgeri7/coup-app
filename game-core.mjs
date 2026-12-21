@@ -22,22 +22,35 @@ export function shuffle(cards, random = Math.random) {
 }
 
 export function deal(deck, playerCount, cardsPerPlayer = 2) {
+  if (!Array.isArray(deck)) throw new TypeError("Az osztáshoz paklitömb szükséges.");
   if (!Number.isInteger(playerCount) || playerCount < 2 || playerCount > 6) {
     throw new RangeError("A játékosok száma 2 és 6 között lehet.");
   }
   if (!Number.isInteger(cardsPerPlayer) || cardsPerPlayer < 1 || deck.length < playerCount * cardsPerPlayer) {
     throw new RangeError("Nincs elég lap az osztáshoz.");
   }
+  if (deck.some(card => !ROLE_IDS.includes(card))) {
+    throw new TypeError("A pakli ismeretlen szerepkártyát tartalmaz.");
+  }
   return Array.from({ length: playerCount }, () =>
     Array.from({ length: cardsPerPlayer }, () => deck.pop())
   );
 }
 
-export function exchangeCards(deck, influence, random = Math.random) {
+export function exchangeCards(deck, influence) {
+  if (!Array.isArray(deck) || !Array.isArray(influence)) {
+    throw new TypeError("A cseréhez pakli és befolyáslap-tömb szükséges.");
+  }
+  if (influence.some(card => card !== null && !ROLE_IDS.includes(card)) ||
+      deck.some(card => !ROLE_IDS.includes(card))) {
+    throw new TypeError("A csere ismeretlen szerepkártyát tartalmaz.");
+  }
+  const current = influence.filter(Boolean);
+  if (current.length < 1 || current.length > 2) {
+    throw new RangeError("A cserélő játékosnak 1 vagy 2 befolyáslappal kell rendelkeznie.");
+  }
   const drawn = Array.from({ length: Math.min(2, deck.length) }, () => deck.pop());
-  const options = [...influence.filter(Boolean), ...drawn];
-  const keepCount = influence.filter(Boolean).length;
-  return { options, keepCount };
+  return { options: [...current, ...drawn], keepCount: current.length };
 }
 
 export function mustCoup(coins) { return coins >= 10; }
@@ -103,18 +116,30 @@ export function actionCost(action) {
 }
 
 export function chooseExchange(options, keepCount, coins = 2, random = Math.random) {
-  if (!Array.isArray(options) || !Number.isInteger(keepCount) || keepCount < 0 || keepCount > options.length) {
+  if (!Array.isArray(options) || options.some(role => !ROLE_IDS.includes(role)) ||
+      !Number.isInteger(keepCount) || keepCount < 0 || keepCount > options.length) {
     throw new RangeError("Érvénytelen csereválasztás.");
   }
+  if (!Number.isFinite(coins) || coins < 0 || typeof random !== "function") {
+    throw new TypeError("Érvénytelen AI-csereparaméter.");
+  }
   const weights = { duke: 5, captain: 4, assassin: coins >= 3 ? 4 : 2, contessa: 3, ambassador: 2 };
-  return options.map((role, index) => ({ role, index, weight: weights[role] ?? 0, tie: random() }))
-    .sort((a, b) => b.weight - a.weight || a.tie - b.tie)
-    .slice(0, keepCount)
-    .map(item => item.index);
+  return options.map((role, index) => {
+    const tie = random();
+    if (!Number.isFinite(tie) || tie < 0 || tie >= 1) {
+      throw new RangeError("A véletlenszám-generátornak 0 és 1 közötti értéket kell adnia.");
+    }
+    return { role, index, weight: weights[role], tie };
+  }).sort((a, b) => b.weight - a.weight || a.tie - b.tie)
+    .slice(0, keepCount).map(item => item.index);
 }
 
 export function chooseInfluenceToLose(influence, coins = 2) {
   if (!Array.isArray(influence)) throw new TypeError("A befolyásnak tömbnek kell lennie.");
+  if (!Number.isFinite(coins) || coins < 0 ||
+      influence.some(role => role !== null && !ROLE_IDS.includes(role))) {
+    throw new RangeError("Érvénytelen befolyás vagy érmeérték.");
+  }
   const weights = { duke: 5, captain: 4, assassin: coins >= 3 ? 4 : 2, contessa: 3, ambassador: 2 };
   const alive = influence.map((role, index) => ({ role, index, weight: weights[role] ?? 0 })).filter(item => item.role);
   if (!alive.length) return -1;
