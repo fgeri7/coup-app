@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBX_qyGCvewxA6BioPDqsOp5jjQxBxnFZg",
@@ -69,7 +69,7 @@ async function createRoom() {
     await runTransaction(db, async tx => {
       const snap = await tx.get(roomRef);
       if (snap.exists()) throw new Error("A szobakód időközben foglalt lett.");
-      tx.set(roomRef, { hostUid:user.uid, status:"waiting", createdAt:serverTimestamp(), maxPlayers:6 });
+      tx.set(roomRef, { hostUid:user.uid, status:"waiting", createdAt:serverTimestamp(), maxPlayers:6, playerCount:1 });
       tx.set(doc(db, "coupRooms", roomCode, "players", user.uid), { uid:user.uid, name, host:true, joinedAt:serverTimestamp() });
     });
     watchRoom(roomCode, user.uid);
@@ -85,11 +85,19 @@ async function joinRoom() {
   $("#onlineStatus").textContent = "Csatlakozás…";
   try {
     const roomRef = doc(db, "coupRooms", roomCode);
-    const roomSnap = await getDoc(roomRef);
-    if (!roomSnap.exists() || roomSnap.data().status !== "waiting") throw new Error("A szoba nem található, vagy már elindult.");
-    const playersSnap = await getDocs(collection(db, "coupRooms", roomCode, "players"));
-    if (playersSnap.size >= Math.min(6, roomSnap.data().maxPlayers || 6)) throw new Error("A szoba megtelt.");
-    await setDoc(doc(db, "coupRooms", roomCode, "players", user.uid), { uid:user.uid, name, host:false, joinedAt:serverTimestamp() });
+    const playerRef = doc(db, "coupRooms", roomCode, "players", user.uid);
+    await runTransaction(db, async tx => {
+      const roomSnap = await tx.get(roomRef);
+      if (!roomSnap.exists() || roomSnap.data().status !== "waiting") {
+        throw new Error("A szoba nem található, vagy már elindult.");
+      }
+      const room = roomSnap.data();
+      if (room.playerCount >= Math.min(6, room.maxPlayers || 6)) throw new Error("A szoba megtelt.");
+      const existingPlayer = await tx.get(playerRef);
+      if (existingPlayer.exists()) throw new Error("Már csatlakoztál ehhez a szobához.");
+      tx.set(playerRef, { uid:user.uid, name, host:false, joinedAt:serverTimestamp() });
+      tx.update(roomRef, { playerCount:room.playerCount + 1 });
+    });
     watchRoom(roomCode, user.uid);
   } catch(e) { $("#onlineStatus").textContent = "Hiba: " + (e.code || e.message); }
 }
