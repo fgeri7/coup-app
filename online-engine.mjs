@@ -181,11 +181,14 @@ export function resolveOnlineClaimChallenge(state, handsByUid, deck, challengerU
     if (updated.status === "finished") return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "challenger-loses" };
     const actor = updated.players.find(player => player.uid === pending.actorUid);
     if (pending.action === "tax") actor.coins += 3;
-    else if (pending.action === "steal") {
+    else if (pending.action === "steal" || pending.action === "assassinate") {
       const target = updated.players.find(player => player.uid === pending.targetUid);
-      const amount = stolenCoins(target.coins, 2);
-      target.coins -= amount;
-      actor.coins += amount;
+      assert(target && !target.eliminated, "A célpont már kiesett.");
+      updated.pending = { ...updated.pending, phase: "block-response" };
+      updated.revision += 1;
+      updated.pending.revision = updated.revision;
+      validateOnlineState(updated);
+      return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "claim-upheld" };
     } else if (pending.action === "exchange") {
       updated.pending = { ...updated.pending, phase: "exchange" };
       updated.revision += 1;
