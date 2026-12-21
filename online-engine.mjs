@@ -251,6 +251,32 @@ export function resolveOnlineUnchallengedAction(state) {
 }
 
 
+/** Resolve a steal or assassination after its block-response window closes. */
+export function resolveOnlineUnblockedAction(state) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.phase === "block-response" &&
+    ["steal", "assassinate"].includes(state.pending.action),
+  "Nincs lezárható blokkolási válaszablak.");
+  const next = structuredClone(state);
+  const pending = next.pending;
+  if (pending.action === "steal") {
+    const actor = next.players.find(player => player.uid === pending.actorUid);
+    const target = next.players.find(player => player.uid === pending.targetUid);
+    assert(target && !target.eliminated, "A lopás célpontja már kiesett.");
+    const amount = stolenCoins(target.coins, 2);
+    target.coins -= amount;
+    actor.coins += amount;
+    advanceOnlineTurn(next, pending.actorUid);
+  } else {
+    next.pending = { ...pending, phase: "target-loss" };
+    next.revision += 1;
+    next.pending.revision = next.revision;
+  }
+  validateOnlineState(next);
+  return next;
+}
+
 /** Draw the private Ambassador exchange options for the acting player. */
 export function beginOnlineExchange(state, handsByUid, deck) {
   validateOnlineState(state);
