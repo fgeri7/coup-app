@@ -16,7 +16,9 @@ import {
   privateOnlineHand,
   publicOnlineState,
   validateOnlineIntent,
-  validateOnlineState
+  validateOnlineState,
+  onlineResponseOrder,
+  resolveOnlineUnchallengedBlock
 } from "./online-engine.mjs";
 
 const players = [
@@ -566,4 +568,37 @@ test("false assassination block clears its resolved claim before target influenc
   assert.equal(finished.state.players[1].influenceCount, 0);
   assert.equal(finished.state.players[1].eliminated, true);
   assert.equal(finished.state.pending, null);
+});
+
+
+test("online reaction order includes every eligible opponent and skips prior responders", () => {
+  const roster = [
+    { uid: "host-order-0001", name: "Anna" },
+    { uid: "guest-order-002", name: "Bence" },
+    { uid: "guest-order-003", name: "Cecil" },
+    { uid: "guest-order-004", name: "Dora" }
+  ];
+  const cards = ["duke", "duke", "duke", "assassin", "assassin", "assassin", "captain", "captain", "captain", "ambassador", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
+  const initial = createOnlineState(roster, cards.slice(8), [cards.slice(0, 2), cards.slice(2, 4), cards.slice(4, 6), cards.slice(6, 8)], roster[0].uid, "reaction-order-123");
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: roster[0].uid,
+    baseRevision: initial.revision, action: "tax", targetUid: null, payload: null
+  }, roster[0].uid);
+  assert.deepEqual(onlineResponseOrder(pending), [roster[1].uid, roster[2].uid, roster[3].uid]);
+  assert.deepEqual(onlineResponseOrder(pending, [roster[2].uid]), [roster[1].uid, roster[3].uid]);
+  assert.throws(() => onlineResponseOrder(pending, [roster[0].uid]));
+});
+
+test("unchallenged online block window closes the action and advances the turn", () => {
+  const initial = state();
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "aid", targetUid: null, payload: null
+  }, players[0].uid);
+  const blocked = beginOnlineBlock(pending, players[1].uid, "duke");
+  const resolved = resolveOnlineUnchallengedBlock(blocked);
+  assert.equal(resolved.pending, null);
+  assert.equal(resolved.turnUid, players[1].uid);
+  assert.equal(resolved.turnNumber, 2);
+  assert.equal(resolved.players[0].coins, 2);
 });
