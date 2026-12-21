@@ -78,6 +78,15 @@ test("action legality enforces assassination, coup and mandatory coup thresholds
   assert.equal(legalAction("coup", 10), true);
 });
 
+test("coin thresholds and action legality reject fractional or unsafe balances", () => {
+  assert.equal(canAssassinate(3.5), false);
+  assert.equal(canCoup(7.5), false);
+  assert.equal(mustCoup(10.5), false);
+  assert.equal(legalAction("assassinate", 3.5), false);
+  assert.equal(legalAction("tax", Number.MAX_SAFE_INTEGER + 1), false);
+  assert.equal(legalAction("income", -1), false);
+});
+
 
 test("blocking permissions follow the official action and target rules", () => {
   assert.equal(canBlock("aid", "duke"), true);
