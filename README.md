@@ -7,6 +7,7 @@ Magyar nyelvű, mobilra optimalizált, telepíthető PWA a Coup társasjátékho
 - Emberi és egyszerű AI-ellenfelek vegyesen (az AI-játékos neve 🤖 jellel kezdődjön).
 - Magyar kezelőfelület, egyedi arany címer, öt saját illusztrált szerepkártya és külön grafikával megrajzolt titkos kártyahátlap.
 - Egyedi játékosnevek, legfeljebb 20 karakterrel; önmagad nem jelölheted célpontnak.
+- Pass-and-play adatvédelem: körváltáskor a következő emberi játékosnak külön meg kell erősítenie, hogy átvette a készüléket, mielőtt a saját befolyáslapjai és akciói megjelennek.
 - Alap akciók: jövedelem, külföldi segély, adószedés, lopás, csere, merénylet, puccs.
 - Szerepállítások és kihívások; a blokkolást bármelyik életben lévő ellenfél megkérdőjelezheti, emberi és AI-játékosokkal vegyes partiban is.
 - PWA manifest és offline cache; Androidon Chrome-ból telepíthető.
