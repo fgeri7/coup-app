@@ -308,7 +308,7 @@ export function validateOnlineState(state) {
     isUid(state.pending.actorUid) &&
     (state.pending.targetUid === null || isUid(state.pending.targetUid)) &&
     (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&
-    ["resolve", "responses"].includes(state.pending.phase) &&
+    ["resolve", "responses", "exchange", "target-loss"].includes(state.pending.phase) &&
     Number.isSafeInteger(state.pending.revision) && state.pending.revision === state.revision &&
     state.pending.actorUid === state.turnUid && state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
     "Érvénytelen függőben lévő online akció.");
