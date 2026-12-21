@@ -64,7 +64,7 @@ function lobbyMarkup() {
     <p class="muted tiny">A Cloudflare Worker telepítése után ide másold a kapott workers.dev címet. A cím ezen az eszközön mentésre kerül.</p>
     <label for="onlineName">Játékosnév</label><input id="onlineName" class="field" maxlength="20" autocomplete="nickname" placeholder="A neved">
     <div class="row"><button class="primary" id="createRoom">Új szoba létrehozása</button></div>
-    <label for="roomCodeInput">Csatlakozás szobakóddal</label><input id="roomCodeInput" class="field" inputmode="numeric" maxlength="6" placeholder="6 jegyű kód">
+    <label for="roomCodeInput">Csatlakozás / visszatérés szobakóddal</label><input id="roomCodeInput" class="field" inputmode="numeric" maxlength="6" placeholder="6 jegyű kód" value="${esc(localStorage.getItem("coupLastRoom") || "")}">
     <button class="secondary" id="joinRoom">Csatlakozás</button>
     <p class="muted" id="onlineStatus">Biztonságos Firebase-bejelentkezés szükséges.</p></div>`;
 }
@@ -113,6 +113,7 @@ async function joinRoom() {
   } catch (error) { busy=false; $("#onlineStatus").textContent=error.message; }
 }
 async function watchRoom() {
+  localStorage.setItem("coupLastRoom", roomCode);
   const current = ++session;
   const refresh = async () => {
     if (current !== session || !roomCode) return;
