@@ -143,6 +143,7 @@ async function watchRoom() {
         try {
           const message = JSON.parse(event.data);
           if (message.error) throw new Error(message.error);
+          if (message.closed) { stopPolling(); statusError("A szoba megszűnt."); return; }
           snapshot = message;
           if (!choosing) render();
         } catch (error) { if (current === session) statusError(error); }
