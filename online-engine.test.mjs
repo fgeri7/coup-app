@@ -521,3 +521,48 @@ test("online exchange accepts a one-card draw when the remaining deck becomes em
   assert.equal(finalized.state.pending, null);
   assert.equal(finalized.handsByUid[roster[0].uid].filter(Boolean).length, 2);
 });
+
+
+test("false assassination block clears its resolved claim before target influence loss", () => {
+  const roster = [
+    { uid: "host-assassin-001", name: "Anna" },
+    { uid: "guest-assassin-02", name: "Bence" },
+    { uid: "guest-assassin-03", name: "Cecil" }
+  ];
+  const allCards = ["duke", "duke", "duke", "assassin", "assassin", "assassin", "captain", "captain", "captain", "ambassador", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
+  const initial = createOnlineState(
+    roster.map((player, index) => index === 0 ? player : player),
+    allCards.slice(6),
+    [allCards.slice(0, 2), allCards.slice(2, 4), allCards.slice(4, 6)],
+    roster[0].uid,
+    "assassination-block-123"
+  );
+  initial.players[0].coins = 3;
+  const pending = beginOnlineAction(initial, {
+    protocol: 1, gameId: initial.gameId, actorUid: roster[0].uid,
+    baseRevision: initial.revision, action: "assassinate",
+    targetUid: roster[1].uid, payload: null
+  }, roster[0].uid);
+  const handsByUid = {
+    [roster[0].uid]: ["assassin", "duke"],
+    [roster[1].uid]: ["ambassador", "captain"],
+    [roster[2].uid]: ["duke", "contessa"]
+  };
+  const claimed = resolveOnlineClaimChallenge(
+    pending, handsByUid, allCards.slice(6), roster[2].uid, 0, () => 0.3
+  );
+  const blocked = beginOnlineBlock(claimed.state, roster[1].uid, "contessa");
+  const failed = resolveOnlineBlockChallenge(
+    blocked, claimed.handsByUid, claimed.deck, roster[0].uid, 1, () => 0.3
+  );
+  assert.equal(failed.outcome, "block-failed");
+  assert.equal(failed.state.pending.phase, "target-loss");
+  assert.equal(failed.state.pending.blockerUid, null);
+  assert.equal(failed.state.pending.blockClaim, null);
+  assert.equal(validateOnlineState(failed.state), true);
+  const finished = resolveOnlineTargetInfluenceLoss(
+    failed.state, failed.handsByUid, roster[1].uid, 0
+  );
+  assert.equal(finished.state.players[1].influenceCount, 1);
+  assert.equal(finished.state.pending, null);
+});
