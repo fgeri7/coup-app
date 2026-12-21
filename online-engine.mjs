@@ -548,7 +548,7 @@ export function validateOnlineState(state) {
       steal: ["responses", "block-response", "block-challenge"],
       exchange: ["responses", "exchange", "exchange-select"],
       assassinate: ["responses", "block-response", "block-challenge", "target-loss"],
-      coup: ["target-loss"]
+      coup: ["responses", "target-loss"]
     };
     assert(phaseAllowed[pending.action].includes(pending.phase),
       "A függőben lévő akció fázisa nem egyezik az akció szabályával.");
