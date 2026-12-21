@@ -616,9 +616,17 @@ export function onlineResponseOrder(state, respondedUids = []) {
   const pending = state.pending;
   const excludedUid = pending.phase === "block-challenge"
     ? pending.blockerUid : pending.actorUid;
-  const eligible = state.players
-    .filter(player => !player.eliminated && player.uid !== excludedUid)
-    .sort((a, b) => a.seat - b.seat);
+  let eligible = state.players.filter(player =>
+    !player.eliminated && player.uid !== excludedUid
+  );
+  // A steal or assassination can only be blocked by its target. Foreign aid
+  // may be blocked by any opponent; a block challenge may come from any
+  // opponent other than the blocker.
+  if (pending.phase === "block-response" &&
+      ["steal", "assassinate"].includes(pending.action)) {
+    eligible = eligible.filter(player => player.uid === pending.targetUid);
+  }
+  eligible.sort((a, b) => a.seat - b.seat);
   assert(respondedUids.every(uid => eligible.some(player => player.uid === uid)),
     "A válaszlistában nem jogosult játékos szerepel.");
   return eligible.filter(player => !respondedUids.includes(player.uid)).map(player => player.uid);
