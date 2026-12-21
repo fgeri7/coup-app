@@ -495,8 +495,9 @@ test("online exchange accepts a one-card draw when the remaining deck becomes em
     { uid: "host-exchange-01", name: "Anna" },
     { uid: "guest-exchange-2", name: "Bence" }
   ];
-  const initial = createOnlineState(roster, ["duke"], [
-    ["captain", "ambassador"], ["assassin", "contessa"]
+  const allCards = ["duke", "duke", "duke", "assassin", "assassin", "assassin", "captain", "captain", "captain", "ambassador", "ambassador", "ambassador", "contessa", "contessa", "contessa"];
+  const initial = createOnlineState(roster, allCards.slice(4), [
+    allCards.slice(0, 2), allCards.slice(2, 4)
   ], roster[0].uid, "exchange-edge-123");
   const pending = beginOnlineAction(initial, {
     protocol: 1, gameId: initial.gameId, actorUid: roster[0].uid,
@@ -504,14 +505,14 @@ test("online exchange accepts a one-card draw when the remaining deck becomes em
   }, roster[0].uid);
   const exchangeWindow = resolveOnlineUnchallengedAction(pending);
   const drawn = beginOnlineExchange(exchangeWindow, {
-    [roster[0].uid]: ["captain", "ambassador"],
-    [roster[1].uid]: ["assassin", "contessa"]
+    [roster[0].uid]: allCards.slice(0, 2),
+    [roster[1].uid]: allCards.slice(2, 4)
   }, ["duke"]);
   assert.equal(drawn.deck.length, 0);
   assert.equal(drawn.options.length, 3);
   const finalized = finalizeOnlineExchange(
     drawn.state,
-    { [roster[0].uid]: ["captain", "ambassador"], [roster[1].uid]: ["assassin", "contessa"] },
+    { [roster[0].uid]: allCards.slice(0, 2), [roster[1].uid]: allCards.slice(2, 4) },
     drawn.deck,
     drawn.options,
     [0, 1],
