@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, stolenCoins, legalAction, canBlock, actionGain, actionClaim } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -100,4 +100,31 @@ test("role claims and coin rewards are mapped to the correct actions", () => {
   assert.equal(actionGain("aid"), 2);
   assert.equal(actionGain("tax"), 3);
   assert.equal(actionGain("unknown"), null);
+});
+
+
+test("action costs are charged only for assassination and coup", () => {
+  assert.equal(actionCost("assassinate"), 3);
+  assert.equal(actionCost("coup"), 7);
+  assert.equal(actionCost("tax"), 0);
+});
+
+test("AI exchange keeps the strongest available roles and returns valid indexes", () => {
+  const selected = chooseExchange(["ambassador", "duke", "contessa", "captain"], 2, 3, () => 0.5);
+  assert.deepEqual(selected.sort(), [1, 3]);
+  assert.equal(new Set(chooseExchange(["duke", "duke", "captain"], 2)).size, 2);
+});
+
+test("AI discards its least useful living influence and handles empty hands", () => {
+  assert.equal(chooseInfluenceToLose(["duke", "ambassador"], 2), 1);
+  assert.equal(chooseInfluenceToLose(["assassin", "duke"], 3), 0);
+  assert.equal(chooseInfluenceToLose([null, null]), -1);
+});
+
+test("player names must be unique, non-empty and within the limit", () => {
+  assert.equal(validPlayerNames(["Te", "Anna"]), true);
+  assert.equal(validPlayerNames(["Anna", " anna "]), false);
+  assert.equal(validPlayerNames(["", "Bence"]), false);
+  assert.equal(validPlayerNames(["A".repeat(21), "Bence"]), false);
+  assert.equal(validPlayerNames(["A"]), false);
 });
