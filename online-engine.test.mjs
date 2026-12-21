@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createOnlineState,
+  beginOnlineAction,\n  createOnlineState,\n  resolveUncontestedOnlineAction,
   privateOnlineHand,
   publicOnlineState,
   validateOnlineIntent,
@@ -100,5 +100,58 @@ test("finished games require exactly one surviving winner", () => {
   assert.throws(() => validateOnlineState({
     ...finished,
     players: finished.players.map(player => ({ ...player, eliminated: false, influenceCount: 1 }))
+  }));
+});
+
+
+test("online income action opens and resolves a revisioned turn window", () => {
+  const initial = state();
+  const intent = {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "income", targetUid: null, payload: null
+  };
+  const pending = beginOnlineAction(initial, intent, players[0].uid);
+  assert.equal(pending.pending.action, "income");
+  assert.equal(pending.pending.phase, "resolve");
+  assert.equal(pending.revision, initial.revision + 1);
+  assert.equal(pending.players[0].coins, 2);
+  assert.throws(() => beginOnlineAction(pending, intent, players[0].uid));
+  const resolved = resolveUncontestedOnlineAction(pending);
+  assert.equal(resolved.players[0].coins, 3);
+  assert.equal(resolved.pending, null);
+  assert.equal(resolved.turnUid, players[1].uid);
+  assert.equal(resolved.turnNumber, 2);
+  assert.equal(resolved.revision, initial.revision + 2);
+});
+
+test("online assassination and coup reserve their costs when the action begins", () => {
+  const initial = state();
+  const assassination = {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "assassinate", targetUid: players[1].uid, payload: null
+  };
+  const started = beginOnlineAction(initial, assassination, players[0].uid);
+  assert.equal(started.players[0].coins, 0);
+  assert.equal(started.pending.claim, "assassin");
+  assert.equal(started.pending.phase, "responses");
+  assert.throws(() => beginOnlineAction(initial, {
+    ...assassination, action: "coup"
+  }, players[0].uid), /Nincs elég érme/);
+});
+
+test("online pending windows reject client-supplied private fields and malformed reactions", () => {
+  const initial = state();
+  const intent = {
+    protocol: 1, gameId: initial.gameId, actorUid: players[0].uid,
+    baseRevision: initial.revision, action: "tax", targetUid: null, payload: null
+  };
+  const pending = beginOnlineAction(initial, intent, players[0].uid);
+  assert.throws(() => validateOnlineState({
+    ...pending,
+    pending: { ...pending.pending, privateHand: ["duke", "captain"] }
+  }));
+  assert.throws(() => validateOnlineState({
+    ...pending,
+    pending: { ...pending.pending, actorUid: players[1].uid }
   }));
 });
