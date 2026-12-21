@@ -89,3 +89,34 @@ export function actionGain(action) {
 export function actionClaim(action) {
   return ({ tax: "duke", steal: "captain", exchange: "ambassador", assassinate: "assassin" })[action] ?? null;
 }
+
+
+export function actionCost(action) {
+  return ({ assassination: 3, coup: 7 })[action] ?? (action === "assassinate" ? 3 : 0);
+}
+
+export function chooseExchange(options, keepCount, coins = 2, random = Math.random) {
+  if (!Array.isArray(options) || !Number.isInteger(keepCount) || keepCount < 0 || keepCount > options.length) {
+    throw new RangeError("Érvénytelen csereválasztás.");
+  }
+  const weights = { duke: 5, captain: 4, assassin: coins >= 3 ? 4 : 2, contessa: 3, ambassador: 2 };
+  return options.map((role, index) => ({ role, index, weight: weights[role] ?? 0, tie: random() }))
+    .sort((a, b) => b.weight - a.weight || a.tie - b.tie)
+    .slice(0, keepCount)
+    .map(item => item.index);
+}
+
+export function chooseInfluenceToLose(influence, coins = 2) {
+  if (!Array.isArray(influence)) throw new TypeError("A befolyásnak tömbnek kell lennie.");
+  const weights = { duke: 5, captain: 4, assassin: coins >= 3 ? 4 : 2, contessa: 3, ambassador: 2 };
+  const alive = influence.map((role, index) => ({ role, index, weight: weights[role] ?? 0 })).filter(item => item.role);
+  if (!alive.length) return -1;
+  return alive.sort((a, b) => a.weight - b.weight)[0].index;
+}
+
+export function validPlayerNames(names, maxLength = 20) {
+  if (!Array.isArray(names) || names.length < 2 || names.length > 6) return false;
+  const normalized = names.map(name => typeof name === "string" ? name.trim().toLocaleLowerCase("hu") : "");
+  return normalized.every(name => name.length > 0 && name.length <= maxLength)
+    && new Set(normalized).size === normalized.length;
+}
