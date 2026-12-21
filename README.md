@@ -45,3 +45,28 @@ Ez egy első játszható prototípus, nem hivatalos Coup-termék. Az akciók és
 - A helyi játék körszámlálója csak a játékosok teljes sorrendjének körbejárásakor lép a következő körre; az AI-only blokkolási helyzetek automatikusan rendeződnek.
 - A böngészős játékmenet és a többeszközös online mód valós készülékes tesztelése még szükséges.
 - A GitHub Actions külön ellenőrzi a JavaScript-szintaxist, a szabályteszteket és a manifestet, majd sikeres ellenőrzés után publikálja a GitHub Pages webhelyet.
+
+
+## Biztonságos online backend (Cloudflare Workers + Durable Objects)
+
+Az online mód új, szerveroldali játékmenet-API-t használ. A játékállapot, a pakli és az összes privát kéz a Durable Objectben tárolódik; a böngésző csak a saját lapjait kapja meg. A szerver minden műveletnél ellenőrzi a Firebase Anonymous Authentication ID tokent, a játékos jogosultságát és a játékállapot revízióját. A régi Firestore-játéktárolás le van tiltva a `firestore.rules` szabályban.
+
+### Backend telepítése
+
+1. Cloudflare-fiókban engedélyezd a Workers és Durable Objects szolgáltatást az ingyenes csomagban.
+2. Telepítsd a Wrangler CLI-t: `npm install -g wrangler`.
+3. A repository gyökerében futtasd: `wrangler login`, majd `wrangler deploy`.
+4. A deploy végén megjelenő `https://coup-online-api.<fiók>.workers.dev` címet add meg az online lobby „Online szerver címe” mezőjében. A cím az adott böngészőn mentésre kerül.
+5. Firebase Authentication → Sign-in method alatt az Anonymous provider legyen engedélyezve.
+
+A Worker `FIREBASE_PROJECT_ID` értéke a `wrangler.toml` fájlban a meglévő `coup-game-490ba` projektre mutat. Nincs szükség Firebase Blaze csomagra, admin kulcsra vagy Firestore adatbázisra.
+
+### Biztonsági és működési megjegyzések
+
+- A játékállapotot kizárólag a szerver módosítja; a kliens nem küldhet tetszőleges állapotpatch-et vagy szerepkártya-értéket.
+- A játékosok csak a saját privát lapjaikat és a nyilvános játékállapotot kapják meg.
+- A szerver kezeli az akciókat, kihívásokat, blokkolásokat, lapvesztést, csereválasztást és a körváltást.
+- WebSocket-alapú élő állapotszinkronizálás működik; a kliens kapcsolatvesztéskor automatikusan újracsatlakozik, és tartalék lekérdezést használ.
+- A Durable Object a kapcsolat megszakadása után is megőrzi a partit; visszacsatlakozáskor ugyanaz a Firebase-azonosító visszaléphet a saját helyére.
+- Ha egy játékos egy reakcióablakban 45 másodpercig nem válaszol, a szerver automatikusan továbbviszi a reakciósort; célpont-lapvesztésnél és csereválasztásnál biztonságos automatikus választ alkalmaz.
+- A Cloudflare Worker telepítése szükséges ahhoz, hogy az online mód két külön készülékről elérhető legyen. A GitHub Pages önmagában csak a kliensoldalt szolgálja ki.

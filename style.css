@@ -116,3 +116,38 @@ dialog .close{cursor:pointer;line-height:1}
 .end-crown{display:grid;place-items:center;width:76px;height:76px;border:1px solid #d9b66d88;border-radius:50%;background:radial-gradient(circle at 50% 35%,#4a402b,#18212b 72%);box-shadow:0 0 34px #e8bd6520;color:var(--gold-bright);font:3rem/1 Georgia,serif}
 .end-caption{margin:0 0 8px;color:#c2cbd5}
 .end-actions button{width:100%;min-height:50px}
+
+/* Premium multiplayer table */
+.online-shell{max-width:980px;margin:0 auto;padding:clamp(16px,3vw,30px);color:#f4f0e7}
+.online-shell h2{font:clamp(1.7rem,5vw,2.5rem)/1.08 Georgia,serif;color:#f5d58b;margin:10px 0}
+.online-shell .tiny{font-size:.76rem;line-height:1.55}
+.table-shell{max-width:1120px}
+.table-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.live-dot{flex:none;color:#b9e2c2;border:1px solid #6fae7a55;background:#2e68401c;border-radius:99px;padding:5px 10px;font-size:.68rem;letter-spacing:.13em;font-weight:900}
+.live-dot:before{content:"";display:inline-block;width:6px;height:6px;margin:0 7px 1px 0;border-radius:50%;background:#83d395;box-shadow:0 0 10px #83d395}
+.online-players{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:22px 0}
+.online-player{position:relative;min-width:0;padding:14px;border:1px solid #ffffff19;border-radius:14px;background:linear-gradient(145deg,#28394b,#182431);box-shadow:0 12px 30px #0003;transition:border-color .2s,transform .2s}
+.online-player.active{border-color:#e8bd65;box-shadow:0 0 0 1px #e8bd6566,0 12px 32px #0004;background:linear-gradient(145deg,#494332,#202b38)}
+.online-player.dead{opacity:.42;filter:grayscale(.8)}
+.online-stats{display:flex;gap:12px;flex-wrap:wrap;color:#e8bd65;font-size:.78rem;font-weight:800;margin-top:8px}
+.online-mini-hand{display:flex;gap:6px;margin-top:11px;min-height:50px;align-items:center}
+.online-mini-hand img{width:37px;height:50px;object-fit:cover;border-radius:5px;box-shadow:0 4px 12px #0006}
+.private-hand,.reaction-panel,.winner-panel{margin-top:16px;padding:18px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#253344ed,#141d28ed);box-shadow:0 14px 36px #0003}
+.online-private-cards{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.online-private-card{display:flex;flex-direction:column;align-items:center;gap:7px;width:94px;color:#f5d58b;font-size:.78rem}
+.online-private-card img{width:88px;aspect-ratio:160/210;object-fit:cover;border-radius:8px;box-shadow:0 8px 20px #0008;border:1px solid #d5b36c66}
+.online-private-card.lost{height:116px;justify-content:center;border:1px dashed #7b8490;border-radius:8px;color:#8d98a6}
+.turn-banner{margin-top:16px;text-align:center;padding:11px;border:1px solid #e8bd6577;border-radius:10px;background:#e8bd6512;color:#f5d58b;font-weight:900;letter-spacing:.17em}
+.online-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:9px;margin-top:14px}
+.online-action{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:76px;padding:13px;border:1px solid #53647a;border-radius:12px;background:linear-gradient(145deg,#2c3d51,#1b2837);color:#f4f0e7;text-align:left;cursor:pointer}
+.online-action b{color:#f5d58b;font-size:1rem}
+.online-action small{color:#aeb9c7;line-height:1.35}
+.online-action:hover{border-color:#e8bd65;transform:translateY(-1px)}
+.reaction-panel h3{font:1.25rem Georgia,serif;margin:8px 0}
+.role-guide-card{cursor:pointer;color:#f5d58b}
+.role-guide-card.chosen{border-color:#f5d58b;box-shadow:0 0 0 2px #f5d58b55}
+.exchange-choice{min-width:84px!important}
+.leave-game{margin-top:18px;width:100%}
+.winner-panel{text-align:center;border-color:#e8bd6577;background:radial-gradient(ellipse at 50% 0,#e8bd6520,transparent 65%),#172330}
+.winner-panel h2{font-size:clamp(2rem,7vw,3rem)}
+@media(max-width:520px){.online-shell{padding:14px}.online-players{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.online-player{padding:10px}.online-stats{font-size:.7rem;gap:7px}.online-mini-hand img{width:30px;height:41px}.online-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.online-action{padding:10px;min-height:84px}.online-private-card{width:80px}.online-private-card img{width:76px}.table-top h2{font-size:1.7rem}}

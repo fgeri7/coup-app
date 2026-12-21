@@ -648,3 +648,56 @@ test("targeted block response is restricted to the target player", async () => {
   assert.equal(validateOnlineReactionIntent({ ...base, kind: "block", role: "captain" }, action, players[1].uid), true);
   assert.throws(() => validateOnlineReactionIntent({ ...base, kind: "block", role: "duke" }, action, players[1].uid));
 });
+
+test("assassination claim challenge that eliminates its target closes the action cleanly", () => {
+  const roster = [
+    { uid: "elim-actor-0001", name: "Anna" },
+    { uid: "elim-target-002", name: "Bence" },
+    { uid: "elim-third-003", name: "Cecil" }
+  ];
+  const cards = ["assassin","duke","captain","ambassador","contessa","duke","captain","assassin","ambassador","contessa","duke","captain","assassin","ambassador","contessa"];
+  const initial = createOnlineState(roster, cards.slice(6), [cards.slice(0,2), cards.slice(2,4), cards.slice(4,6)], roster[0].uid, "elim-claim-game");
+  initial.players[0].coins = 3;
+  const oneCard = loseOnlineInfluence(initial, {
+    [roster[0].uid]: cards.slice(0,2),
+    [roster[1].uid]: cards.slice(2,4),
+    [roster[2].uid]: cards.slice(4,6)
+  }, roster[1].uid, 0);
+  const started = beginOnlineAction(oneCard.state, {
+    protocol: 1, gameId: oneCard.state.gameId, actorUid: roster[0].uid,
+    baseRevision: oneCard.state.revision, action: "assassinate",
+    targetUid: roster[1].uid, payload: null
+  }, roster[0].uid);
+  const result = resolveOnlineClaimChallenge(started, oneCard.handsByUid, cards.slice(6), roster[1].uid, 1, () => 0.2);
+  assert.equal(result.state.players[1].eliminated, true);
+  assert.equal(result.state.pending, null);
+  assert.equal(result.state.turnUid, roster[2].uid);
+});
+
+test("false assassination block that eliminates its blocker does not request another target loss", () => {
+  const roster = [
+    { uid: "block-actor-0001", name: "Anna" },
+    { uid: "block-target-002", name: "Bence" },
+    { uid: "block-third-003", name: "Cecil" }
+  ];
+  const cards = ["assassin","duke","captain","ambassador","contessa","duke","captain","assassin","ambassador","contessa","duke","captain","assassin","ambassador","contessa"];
+  const initial = createOnlineState(roster, cards.slice(6), [cards.slice(0,2), cards.slice(2,4), cards.slice(4,6)], roster[0].uid, "elim-block-game");
+  initial.players[0].coins = 3;
+  const handsByUid = {
+    [roster[0].uid]: cards.slice(0,2),
+    [roster[1].uid]: cards.slice(2,4),
+    [roster[2].uid]: cards.slice(4,6)
+  };
+  const oneCard = loseOnlineInfluence(initial, handsByUid, roster[1].uid, 0);
+  const started = beginOnlineAction(oneCard.state, {
+    protocol: 1, gameId: oneCard.state.gameId, actorUid: roster[0].uid,
+    baseRevision: oneCard.state.revision, action: "assassinate",
+    targetUid: roster[1].uid, payload: null
+  }, roster[0].uid);
+  const response = resolveOnlineUnchallengedAction(started);
+  const blocked = beginOnlineBlock(response, roster[1].uid, "contessa");
+  const result = resolveOnlineBlockChallenge(blocked, oneCard.handsByUid, cards.slice(6), roster[2].uid, 1, () => 0.2);
+  assert.equal(result.state.players[1].eliminated, true);
+  assert.equal(result.state.pending, null);
+  assert.equal(result.state.turnUid, roster[2].uid);
+});
