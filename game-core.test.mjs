@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROLE_IDS, createDeck, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames } from "./game-core.mjs";
+import { ROLE_IDS, createDeck, shuffle, deal, exchangeCards, mustCoup, canAssassinate, canCoup, nextAliveIndex, challengeOutcome, stolenCoins, legalAction, canBlock, actionGain, actionClaim, actionCost, chooseExchange, chooseInfluenceToLose, validPlayerNames } from "./game-core.mjs";
 
 test("the Coup deck has exactly three copies of each of five roles", () => {
   const deck = createDeck(() => 0.5);
@@ -127,4 +127,25 @@ test("player names must be unique, non-empty and within the limit", () => {
   assert.equal(validPlayerNames(["", "Bence"]), false);
   assert.equal(validPlayerNames(["A".repeat(21), "Bence"]), false);
   assert.equal(validPlayerNames(["A"]), false);
+});
+
+
+test("shuffle preserves every card and rejects invalid random values", () => {
+  const cards = ["duke", "captain", "assassin", "duke"];
+  const shuffled = shuffle(cards, () => 0.25);
+  assert.deepEqual([...shuffled].sort(), [...cards].sort());
+  assert.deepEqual(cards, ["duke", "captain", "assassin", "duke"]);
+  assert.throws(() => shuffle(cards, () => 1), RangeError);
+  assert.throws(() => shuffle(cards, () => -0.1), RangeError);
+  assert.throws(() => shuffle(null), TypeError);
+});
+
+test("exchange preserves the number of influence cards even with a nearly empty deck", () => {
+  const deck = ["duke"];
+  const hand = ["captain", "contessa"];
+  const result = exchangeCards(deck, hand);
+  assert.equal(result.keepCount, 2);
+  assert.equal(result.options.length, 3);
+  assert.equal(deck.length, 0);
+  assert.deepEqual(result.options.slice(0, 2), hand);
 });
