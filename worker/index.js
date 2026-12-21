@@ -154,6 +154,12 @@ export class CoupRoom {
           : resolveOnlineBlockChallenge(state, this.data.hands, this.data.deck, uid, intent.cardIndex, random);
         this.data.game = result.state; this.data.hands = result.handsByUid; this.data.deck = result.deck;
         this.data.responded = [];
+        if (this.data.game.pending?.phase === "exchange") {
+          const exchange = beginOnlineExchange(this.data.game, this.data.hands, this.data.deck);
+          this.data.game = exchange.state;
+          this.data.deck = exchange.deck;
+          this.data.exchangeOptions = { uid: exchange.actorUid, cards: exchange.options };
+        }
       } else if (intent.kind === "block") {
         this.data.game = beginOnlineBlock(state, uid, intent.role);
         this.data.responded = [];
