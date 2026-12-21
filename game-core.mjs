@@ -92,7 +92,7 @@ export function actionClaim(action) {
 
 
 export function actionCost(action) {
-  return ({ assassination: 3, coup: 7 })[action] ?? (action === "assassinate" ? 3 : 0);
+  return ({ assassinate: 3, coup: 7 })[action] ?? 0;
 }
 
 export function chooseExchange(options, keepCount, coins = 2, random = Math.random) {
