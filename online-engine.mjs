@@ -1,4 +1,4 @@
-import { ROLE_IDS, validPlayerNames, legalAction, actionCost, replaceInfluence, actionGain, stolenCoins } from "./game-core.mjs";
+import { ROLE_IDS, validPlayerNames, legalAction, actionCost, replaceInfluence, exchangeCards, finalizeExchange, actionGain, stolenCoins } from "./game-core.mjs";
 
 export const ONLINE_PROTOCOL_VERSION = 1;
 export const ONLINE_MAX_PLAYERS = 6;
@@ -167,6 +167,54 @@ export function resolveOnlineUnchallengedAction(state) {
   advanceOnlineTurn(next, pending.actorUid);
   validateOnlineState(next);
   return next;
+}
+
+
+/** Draw the private Ambassador exchange options for the acting player. */
+export function beginOnlineExchange(state, handsByUid, deck) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.action === "exchange" && state.pending.phase === "exchange",
+  "Nincs folyamatban csere.");
+  const uid = state.pending.actorUid;
+  const hand = handsByUid?.[uid];
+  const player = state.players.find(item => item.uid === uid);
+  assert(Array.isArray(hand) && hand.length === 2 &&
+    hand.filter(Boolean).length === player.influenceCount &&
+    Array.isArray(deck) && deck.every(role => ROLE_IDS.includes(role)),
+  "A csere privát adatai érvénytelenek.");
+  const drawn = exchangeCards([...deck], hand);
+  const next = structuredClone(state);
+  next.deckCount = drawn.deck.length;
+  next.pending = { ...next.pending, phase: "exchange-select" };
+  next.revision += 1;
+  next.pending.revision = next.revision;
+  validateOnlineState(next);
+  return { state: next, deck: drawn.deck, options: drawn.options, keepCount: drawn.keepCount, actorUid: uid };
+}
+
+/** Commit the acting player's private Ambassador selection and finish the turn. */
+export function finalizeOnlineExchange(state, handsByUid, deck, options, selectedIndexes, random = Math.random) {
+  validateOnlineState(state);
+  assert(state.status === "playing" && isRecord(state.pending) &&
+    state.pending.action === "exchange" && state.pending.phase === "exchange-select",
+  "Nincs lezárható csere.");
+  const uid = state.pending.actorUid;
+  const player = state.players.find(item => item.uid === uid);
+  const hand = handsByUid?.[uid];
+  assert(Array.isArray(hand) && hand.length === 2 &&
+    hand.filter(Boolean).length === player.influenceCount &&
+    Array.isArray(deck) && deck.every(role => ROLE_IDS.includes(role)) &&
+    Array.isArray(options) && options.length === hand.filter(Boolean).length + Math.min(2, deck.length),
+  "A csereválasztás privát adatai érvénytelenek.");
+  const result = finalizeExchange([...deck], options, selectedIndexes, player.influenceCount, random);
+  const nextHands = structuredClone(handsByUid);
+  nextHands[uid] = [...result.influence, ...Array(2 - result.influence.length).fill(null)];
+  const next = structuredClone(state);
+  next.deckCount = result.deck.length;
+  advanceOnlineTurn(next, uid);
+  validateOnlineState(next);
+  return { state: next, handsByUid: nextHands, deck: result.deck };
 }
 
 /** Complete a pending assassination or coup after the target selects a card. */
@@ -358,7 +406,7 @@ export function validateOnlineState(state) {
     isUid(state.pending.actorUid) &&
     (state.pending.targetUid === null || isUid(state.pending.targetUid)) &&
     (state.pending.claim === null || ROLE_IDS.includes(state.pending.claim)) &&
-    ["resolve", "responses", "exchange", "target-loss"].includes(state.pending.phase) &&
+    ["resolve", "responses", "exchange", "exchange-select", "target-loss"].includes(state.pending.phase) &&
     Number.isSafeInteger(state.pending.revision) && state.pending.revision === state.revision &&
     state.pending.actorUid === state.turnUid && state.players.some(player => player.uid === state.pending.actorUid && !player.eliminated)),
     "Érvénytelen függőben lévő online akció.");
