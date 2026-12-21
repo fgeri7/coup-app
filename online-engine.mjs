@@ -139,9 +139,14 @@ export function resolveOnlineBlockChallenge(state, handsByUid, deck, challengerU
     actor.coins += amount;
     advanceOnlineTurn(next, pending.actorUid);
   } else {
-    next.pending = { ...next.pending, blockerUid: null, blockClaim: null, phase: "target-loss" };
-    next.revision += 1;
-    next.pending.revision = next.revision;
+    const target = next.players.find(player => player.uid === pending.targetUid);
+    if (!target || target.eliminated) {
+      advanceOnlineTurn(next, pending.actorUid);
+    } else {
+      next.pending = { ...next.pending, blockerUid: null, blockClaim: null, phase: "target-loss" };
+      next.revision += 1;
+      next.pending.revision = next.revision;
+    }
   }
   validateOnlineState(next);
   return { state: next, handsByUid: nextHands, deck: nextDeck, outcome: "block-failed" };
@@ -183,7 +188,12 @@ export function resolveOnlineClaimChallenge(state, handsByUid, deck, challengerU
     if (pending.action === "tax") actor.coins += 3;
     else if (pending.action === "steal" || pending.action === "assassinate") {
       const target = updated.players.find(player => player.uid === pending.targetUid);
-      assert(target && !target.eliminated, "A célpont már kiesett.");
+      assert(target, "A célpont nem található.");
+      if (target.eliminated) {
+        advanceOnlineTurn(updated, pending.actorUid);
+        validateOnlineState(updated);
+        return { state: updated, handsByUid: nextHands, deck: nextDeck, outcome: "claim-upheld" };
+      }
       updated.pending = { ...updated.pending, phase: "block-response" };
       updated.revision += 1;
       updated.pending.revision = updated.revision;
