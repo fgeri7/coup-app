@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, onSnapshot, runTransaction, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBX_qyGCvewxA6BioPDqsOp5jjQxBxnFZg",
@@ -116,10 +116,35 @@ function watchRoom(roomCode, uid) {
         <button class="secondary" id="copyCode">Kód másolása</button>
         <h3>Játékosok (${players.length}/6)</h3><div class="lobby-players">${players.map(p=>`<div class="lobby-player">${escapeHtml(p.name)} ${p.host?"· házigazda":""}</div>`).join("")}</div>
         <p class="muted">${room.status==="waiting"?"Várakozás további játékosokra. A szoba másik eszközről is elérhető.":"A játék állapota: "+escapeHtml(room.status)}</p>
-        <button class="secondary" id="leaveRoom">Vissza</button>
+        <button class="secondary" id="leaveRoom">${isHost?"Szoba bezárása":"Kilépés a szobából"}</button>
         <p class="muted">A szobalétrehozás és a valós idejű lobby már működik. A játékmenet szinkronizálása még nincs bekapcsolva.</p>`);
       $("#copyCode").onclick = async () => { try { await navigator.clipboard.writeText(roomCode); $("#copyCode").textContent="Kimásolva ✓"; } catch { alert("Szobakód: "+roomCode); } };
-      $("#leaveRoom").onclick = () => { cleanup(); close(); };
+      $("#leaveRoom").onclick = async () => {
+        const button = $("#leaveRoom");
+        button.disabled = true;
+        button.textContent = "Kilépés…";
+        try {
+          if (isHost) {
+            await deleteDoc(roomRef);
+          } else {
+            await runTransaction(db, async tx => {
+              const latestRoom = await tx.get(roomRef);
+              const playerRef = doc(db, "coupRooms", roomCode, "players", uid);
+              const latestPlayer = await tx.get(playerRef);
+              if (!latestRoom.exists() || !latestPlayer.exists()) return;
+              if (latestRoom.data().status !== "waiting") throw new Error("A már elindult játékból itt nem lehet kilépni.");
+              tx.delete(playerRef);
+              tx.update(roomRef, { playerCount: Math.max(1, latestRoom.data().playerCount - 1) });
+            });
+          }
+          cleanup();
+          close();
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = isHost ? "Szoba bezárása" : "Kilépés a szobából";
+          alert("Nem sikerült kilépni: " + (error.code || error.message));
+        }
+      };
     }, err => show("<h2>Adatbázis-hiba</h2><p>"+escapeHtml(err.code || err.message)+"</p>"));
   }, err => show("<h2>Kapcsolati hiba</h2><p>"+escapeHtml(err.code || err.message)+"</p>"));
 }
