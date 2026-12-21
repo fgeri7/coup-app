@@ -36,3 +36,20 @@ export function exchangeCards(deck, influence, random = Math.random) {
 export function mustCoup(coins) { return coins >= 10; }
 export function canAssassinate(coins) { return coins >= 3; }
 export function canCoup(coins) { return coins >= 7; }
+
+
+export function nextAliveIndex(players, currentIndex) {
+  if (!Array.isArray(players) || players.length === 0) {
+    throw new RangeError("A játékhoz legalább egy játékos szükséges.");
+  }
+  if (!Number.isInteger(currentIndex) || currentIndex < 0 || currentIndex >= players.length) {
+    throw new RangeError("Érvénytelen aktuális játékosindex.");
+  }
+  for (let offset = 1; offset <= players.length; offset++) {
+    const index = (currentIndex + offset) % players.length;
+    const player = players[index];
+    const alive = Array.isArray(player?.influence) && player.influence.some(Boolean);
+    if (alive) return index;
+  }
+  return -1;
+}
